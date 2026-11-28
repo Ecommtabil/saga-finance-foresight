@@ -18,6 +18,7 @@ import { calcularValuation, sensibilidade } from "@/lib/saga/calculations";
 import { fmtNum, fmtPct } from "@/lib/saga/formatters";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DcfExplicado } from "@/components/saga/DcfExplicado";
 import { ValuationPassoAPasso } from "@/components/saga/ValuationPassoAPasso";
 
 export const Route = createFileRoute("/valuation")({
@@ -61,9 +62,13 @@ function ValuationPage() {
         <TabsList>
           <TabsTrigger value="resultado">Resultado</TabsTrigger>
           <TabsTrigger value="passo">Passo a passo</TabsTrigger>
+          <TabsTrigger value="dcf">DCF explicado</TabsTrigger>
         </TabsList>
         <TabsContent value="passo">
           <ValuationPassoAPasso dados={dados} moeda={moeda} />
+        </TabsContent>
+        <TabsContent value="dcf">
+          <DcfExplicado embutido />
         </TabsContent>
         <TabsContent value="resultado" className="space-y-6">
       <div className="grid gap-3 md:grid-cols-4">
