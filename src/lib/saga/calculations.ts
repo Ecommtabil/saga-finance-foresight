@@ -116,6 +116,29 @@ export function calcularWACC(p: Premissas): number {
   return (p.equityMercado / total) * ke + (p.dividaTotal / total) * kd;
 }
 
+/** Detalha linha a linha a mesma projeção usada em projetarFCFF (para telas didáticas). */
+export function detalharProjecaoFCFF(d: DadosImportados, crescimento: number, anos = 5) {
+  const anoBase = d.anos[d.anos.length - 1];
+  const ebitBase = d.dre.ebit[d.dre.ebit.length - 1];
+  const deprBase = Math.abs(d.dre.depreciacao[d.dre.depreciacao.length - 1]);
+  const rlBase = d.dre.receitaLiquida[d.dre.receitaLiquida.length - 1];
+  const margem = safeDiv(ebitBase, rlBase);
+  const t = d.premissas.aliquotaIR;
+  const linhas: { ano: number; receita: number; ebit: number; imposto: number; nopat: number; depr: number; capex: number; deltaCG: number; fcff: number }[] = [];
+  let rl = rlBase;
+  for (let i = 1; i <= anos; i++) {
+    rl = rl * (1 + crescimento);
+    const ebit = rl * margem;
+    const depr = deprBase * Math.pow(1 + crescimento, i);
+    const capex = depr * 1.2;
+    const deltaCG = rl * 0.02;
+    const imposto = ebit * t;
+    const nopat = ebit - imposto;
+    linhas.push({ ano: anoBase + i, receita: rl, ebit, imposto, nopat, depr, capex, deltaCG, fcff: nopat + depr - capex - deltaCG });
+  }
+  return { anoBase, rlBase, ebitBase, deprBase, margem, aliquota: t, crescimento, linhas };
+}
+
 export function projetarFCFF(d: DadosImportados, crescimento: number, anos = 5) {
   const anoBase = d.anos[d.anos.length - 1];
   const ebitBase = d.dre.ebit[d.dre.ebit.length - 1];

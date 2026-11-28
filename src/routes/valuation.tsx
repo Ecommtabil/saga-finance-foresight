@@ -17,6 +17,8 @@ import { useSaga } from "@/lib/saga/context";
 import { calcularValuation, sensibilidade } from "@/lib/saga/calculations";
 import { fmtNum, fmtPct } from "@/lib/saga/formatters";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ValuationPassoAPasso } from "@/components/saga/ValuationPassoAPasso";
 
 export const Route = createFileRoute("/valuation")({
   head: () => ({
@@ -55,6 +57,15 @@ function ValuationPage() {
     <div className="space-y-6">
       <PageHeader titulo="Valuation (DCF)" subtitulo="Fluxo de caixa livre para a firma, descontado ao WACC." />
 
+      <Tabs defaultValue="resultado" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="resultado">Resultado</TabsTrigger>
+          <TabsTrigger value="passo">Passo a passo</TabsTrigger>
+        </TabsList>
+        <TabsContent value="passo">
+          <ValuationPassoAPasso dados={dados} moeda={moeda} />
+        </TabsContent>
+        <TabsContent value="resultado" className="space-y-6">
       <div className="grid gap-3 md:grid-cols-4">
         <Metric label="WACC" v={fmtPct(v.wacc)} />
         <Metric label="g (perpetuidade)" v={fmtPct(v.g)} />
@@ -129,6 +140,8 @@ function ValuationPage() {
           </table>
         </CardContent>
       </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
