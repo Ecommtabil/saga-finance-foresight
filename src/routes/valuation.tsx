@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DcfExplicado } from "@/components/saga/DcfExplicado";
 import { ValuationPassoAPasso } from "@/components/saga/ValuationPassoAPasso";
+import { LaudoValuationButton } from "@/components/saga/LaudoValuationButton";
 import { SimuladoresValuation } from "@/components/saga/SimuladoresValuation";
 
 export const Route = createFileRoute("/valuation")({
@@ -58,6 +59,7 @@ function ValuationPage() {
   return (
     <div className="space-y-6">
       <PageHeader titulo="Valuation (DCF)" subtitulo="Fluxo de caixa livre para a firma, descontado ao WACC." />
+      <div className="flex justify-end"><LaudoValuationButton dados={dados} empresa={empresa ?? null} /></div>
 
       <Tabs defaultValue="resultado" className="space-y-6">
         <TabsList>
