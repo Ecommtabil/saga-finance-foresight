@@ -69,3 +69,7 @@
 # Diagnóstico — referências parametrizadas
 - [x] Permitir ajustar limites por indicador, validar faixas e salvar por projeto, com restauração dos padrões.
 - [x] Reutilizar referências em notas, semáforos, interpretação e PDF; 19 testes aprovados e fluxo com importação, alteração, recarga e restauração conferido no navegador, sem erros; PDF legível validado.
+
+# Fonte numérica moderna
+- [x] Trocar Times New Roman/Tinos por IBM Plex Sans nos números, mantendo algarismos tabulares e colunas alinhadas.
+- [x] Conferir no navegador: NCG (KPIs e memorial), DRE com planilha importada — números em IBM Plex Sans, colunas alinhadas, sem erros de build.
