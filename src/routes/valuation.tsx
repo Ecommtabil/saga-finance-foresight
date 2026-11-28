@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DcfExplicado } from "@/components/saga/DcfExplicado";
 import { ValuationPassoAPasso } from "@/components/saga/ValuationPassoAPasso";
+import { SimuladoresValuation } from "@/components/saga/SimuladoresValuation";
 
 export const Route = createFileRoute("/valuation")({
   head: () => ({
@@ -63,7 +64,11 @@ function ValuationPage() {
           <TabsTrigger value="resultado">Resultado</TabsTrigger>
           <TabsTrigger value="passo">Passo a passo</TabsTrigger>
           <TabsTrigger value="dcf">DCF explicado</TabsTrigger>
+          <TabsTrigger value="simuladores">Simuladores</TabsTrigger>
         </TabsList>
+        <TabsContent value="simuladores">
+          <SimuladoresValuation dados={dados} moeda={moeda} />
+        </TabsContent>
         <TabsContent value="passo">
           <ValuationPassoAPasso dados={dados} moeda={moeda} />
         </TabsContent>
