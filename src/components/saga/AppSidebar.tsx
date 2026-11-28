@@ -11,7 +11,6 @@ import {
   Calculator,
   BarChart3,
   Sliders,
-  GraduationCap,
   Stethoscope,
   ChevronRight,
   LayoutDashboard,
@@ -67,7 +66,6 @@ const MODELAGEM: MenuItem[] = [
   { title: "Indicadores", url: "/indicadores", icon: Gauge, apenasCompleta: false },
   { title: "Diagnóstico", url: "/diagnostico", icon: Stethoscope, apenasCompleta: true },
   { title: "Valuation (DCF)", url: "/valuation", icon: Calculator, apenasCompleta: true },
-  { title: "DCF Explicado", url: "/dcf-explicado", icon: GraduationCap, apenasCompleta: true },
   { title: "Simuladores", url: "/simuladores", icon: Sliders, apenasCompleta: true },
 ];
 
