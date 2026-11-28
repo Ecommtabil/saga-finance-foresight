@@ -113,6 +113,12 @@ export function ValuationPassoAPasso({ dados, moeda }: { dados: DadosImportados;
           ["Caixa livre do ano", v.fcff],
           ["Fator de desconto", v.anos.map((_, i) => 1 / Math.pow(1 + v.wacc, i + 1))],
         ]} total={["= Valor de hoje", v.vp]} fatorRow={1} />
+        <div className="max-w-xl space-y-2 rounded-lg border bg-muted/30 p-4 text-sm">
+          <p className="font-semibold">Fórmula do Valor Presente (VPL) usada</p>
+          <p className="text-center text-base">VP<sub>t</sub> = FCFF<sub>t</sub> ÷ (1 + WACC)<sup>t</sup></p>
+          <p className="text-center text-base">VPL = Σ<sub>t=1..5</sub> FCFF<sub>t</sub> ÷ (1 + WACC)<sup>t</sup></p>
+          <p className="text-muted-foreground">t = número do ano projetado (1 a 5). Exemplo do ano {v.anos[0]}: {m(v.fcff[0] ?? 0)} ÷ (1 + {fmtPct(v.wacc)})<sup>1</sup> = {m(v.vp[0] ?? 0)}.</p>
+        </div>
         <Conta linhas={[]} total={["Soma dos 5 anos em valores de hoje", m(v.vpSum)]} />
       </Passo>
 
