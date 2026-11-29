@@ -63,3 +63,6 @@
 - Use CDN asset pointers for shared logos and the compact symbol; convert the selected report logo to PNG data on dialog opening and pass it explicitly to PDF generation so preview/download share artwork. Keep only the padded favicon in public.
 - Keep the CPC 51 preview in a browser-safe presentation adapter, reusing imported results and analytical rows; aggregated financial data cannot establish investment/financing classifications, so missing categories and subtotals stay null rather than inventing compliance or changing the engine.
 - Laudo DRE selection is project-scoped and passed explicitly to preview/download; exported CPC 51 rows reuse the screen adapter, while the default gerencial export remains backward-compatible.
+
+## Financial indicator presentation
+- Keep indicator charts in a browser-safe presentation component consuming existing engines; show one metric at a time with explicit units and literal interpretations, without introducing diagnostic thresholds.

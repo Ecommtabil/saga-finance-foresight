@@ -1,3 +1,7 @@
+# Indicadores — leitura para empresários
+- [x] Simplificar gráficos por indicador, com valores visíveis, comparação anual e interpretação sem alterar motores.
+- [x] Conferir importação, troca de ano/indicador e leitura em computador e celular; dois testes de importação aprovados, sem erros de execução.
+
 # Logo enviado
 - [x] Aplicar versão branca transparente no laudo, sem camada cinza, mantendo logo do aplicativo.
 - [x] Conferir capa, prévia paginada e rodapés com dados importados; PDF baixado e 7 testes aprovados.
