@@ -164,8 +164,8 @@ function RootComponent() {
         <SidebarProvider>
           <div className="flex min-h-screen w-full bg-background">
             <AppSidebar />
-            <div className={pathname === "/ncg" || pathname === "/volatilidade" || pathname === "/pvm" || pathname.startsWith("/viabilidade") || pathname.startsWith("/calculadoras") ? "flex min-w-0 flex-1 flex-col" : "flex flex-1 flex-col"}>
-              <header className="flex h-12 items-center gap-2 border-b bg-card px-3">
+            <div className={pathname === "/dre" || pathname === "/ncg" || pathname === "/volatilidade" || pathname === "/pvm" || pathname.startsWith("/viabilidade") || pathname.startsWith("/calculadoras") ? "flex min-w-0 flex-1 flex-col" : "flex flex-1 flex-col"}>
+              <header className={pathname === "/dre" ? "flex min-h-12 flex-wrap items-center gap-2 border-b bg-card px-3 py-2" : "flex h-12 items-center gap-2 border-b bg-card px-3"}>
                 <SidebarTrigger />
                 <span className="text-sm font-medium text-muted-foreground">
                   {isSimpl

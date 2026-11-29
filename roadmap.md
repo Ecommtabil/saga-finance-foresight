@@ -1,4 +1,6 @@
 # DRE analítico
+- [x] Incluir opção DRE 2027 (CPC 51/IFRS 18), mantendo as visões existentes e sinalizando classificações ausentes.
+- [x] Validar a nova apresentação: 5 testes aprovados; cadastro, importação e alternância conferidos no computador/celular, sem erros.
 - [x] Exibir Despesas Operacionais como grupo e Aluguéis como conta filha, sem linha de total duplicada (3 testes e prévia aprovados).
 - [x] Preservar contas extras da importação, como Aluguel, sem alterar os resultados já calculados.
 - [x] Adicionar visões Gerencial e Analítico, com totais reconciliados e renomeação das contas extras.
