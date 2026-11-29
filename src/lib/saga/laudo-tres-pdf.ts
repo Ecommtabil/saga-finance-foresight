@@ -1,0 +1,99 @@
+import jsPDF from "jspdf";
+import type { DadosImportados, Empresa } from "./types";
+import { fmtNum } from "./formatters";
+import { montarLaudoTres, type Sinal } from "./laudo-tres";
+
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string }
+
+const NAVY: [number, number, number] = [42, 53, 102];
+const TEAL: [number, number, number] = [42, 150, 150];
+const CINZA: [number, number, number] = [100, 110, 125];
+const COR: Record<Sinal, [number, number, number]> = { bom: [34, 150, 90], atencao: [214, 160, 30], critico: [210, 70, 60], info: [140, 150, 165] };
+const ROTULO: Record<Sinal, string> = { bom: "Saudável", atencao: "Atenção", critico: "Crítico", info: "Informativo" };
+
+/** PDF A4 do laudo: só lê montarLaudoTres, nunca recalcula. */
+export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | null, op: OpcoesLaudoTres) {
+  const moeda = empresa?.moeda ?? "R$";
+  const l = montarLaudoTres(dados, moeda);
+  const nome = empresa?.nome || dados.empresaPlanilha || "Empresa analisada";
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, H = 297, M = 16, CW = W - 2 * M;
+  let y = 0;
+  const nova = () => { doc.addPage(); y = 20; };
+  const espaco = (h: number) => { if (y + h > H - 18) nova(); };
+  const linhas = (t: string, w: number, size: number) => { doc.setFontSize(size); return doc.splitTextToSize(t, w) as string[]; };
+
+  // Capa
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 95, "F");
+  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+  doc.text("LAUDO DE DIAGNÓSTICO", M, 30);
+  doc.setFont("helvetica", "bold"); doc.setFontSize(26);
+  doc.text("Três demonstrações,", M, 45); doc.text("uma história", M, 56);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(13); doc.text(nome, M, 72);
+  doc.setFontSize(10); doc.text(`Exercício de referência: ${l.ano}`, M, 80);
+  y = 110;
+  const cw = (CW - 8) / 3;
+  l.capitulos.forEach((c, i) => {
+    const x = M + i * (cw + 4);
+    doc.setDrawColor(...TEAL); doc.setLineWidth(0.6); doc.roundedRect(x, y, cw, 42, 3, 3, "S");
+    doc.setTextColor(...TEAL); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(c.sigla, x + cw / 2, y + 13, { align: "center" });
+    doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(c.pergunta, x + cw / 2, y + 22, { align: "center" });
+    doc.setFillColor(...COR[c.sinal]); doc.roundedRect(x + cw / 2 - 14, y + 29, 28, 7, 2, 2, "F");
+    doc.setTextColor(255, 255, 255); doc.setFontSize(8); doc.text(ROTULO[c.sinal], x + cw / 2, y + 33.8, { align: "center" });
+  });
+  y += 52;
+  doc.setFillColor(255, 243, 200); doc.roundedRect(M, y, CW, 12, 2, 2, "F");
+  doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+  doc.text("Olhar uma só esconde o problema que está na outra.", M + 4, y + 7.5);
+  y += 22;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Conclusão", M, y); y += 6;
+  doc.setFont("helvetica", "normal");
+  l.conclusao.forEach((t) => { const ls = linhas(`• ${t}`, CW, 10); doc.text(ls, M, y); y += ls.length * 5 + 1.5; });
+  if (op.observacoes?.trim()) { y += 4; doc.setTextColor(...CINZA); const ls = linhas(`Observações: ${op.observacoes}`, CW, 9); doc.text(ls, M, y); y += ls.length * 4.5; }
+
+  // Capítulos
+  for (const c of l.capitulos) {
+    nova();
+    doc.setFillColor(...TEAL); doc.roundedRect(M, y, 26, 10, 5, 5, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(c.sigla, M + 13, y + 7, { align: "center" });
+    doc.setTextColor(...NAVY); doc.setFontSize(16); doc.text(c.titulo, M + 31, y + 7.5);
+    y += 15; doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...CINZA);
+    doc.text(`${c.tema} — ${c.pergunta}`, M, y); y += 8;
+    for (const it of c.itens) {
+      const txt = linhas(it.texto, CW - 10, 9);
+      const h = 15 + txt.length * 4.3;
+      espaco(h + 3);
+      doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, h, 2, 2, "S");
+      doc.setFillColor(...COR[it.sinal]); doc.rect(M, y, 2, h, "F");
+      doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+      doc.text(it.pergunta, M + 6, y + 6);
+      doc.setFontSize(7.5); doc.setTextColor(...COR[it.sinal]); doc.text(ROTULO[it.sinal].toUpperCase() + (it.estimado ? " · ESTIMADO" : ""), W - M - 4, y + 6, { align: "right" });
+      doc.setTextColor(...NAVY); doc.setFontSize(10.5); doc.text(it.resposta, M + 6, y + 11.5);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...CINZA); doc.text(txt, M + 6, y + 16.5);
+      y += h + 3;
+    }
+    if (c.sigla === "DFC" && l.fluxo.length) {
+      espaco(50);
+      y += 3; doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("Caixa por ano", M, y); y += 5;
+      const cols = ["Ano", "FCO", "Capex", "Financiamento"]; const cwT = CW / 4;
+      doc.setFillColor(...NAVY); doc.rect(M, y, CW, 6.5, "F"); doc.setTextColor(255, 255, 255); doc.setFontSize(9);
+      cols.forEach((t, i) => doc.text(t, i === 0 ? M + 3 : M + (i + 1) * cwT - 3, y + 4.5, { align: i === 0 ? "left" : "right" }));
+      y += 6.5; doc.setFont("helvetica", "normal"); doc.setTextColor(...NAVY);
+      l.fluxo.forEach((f, r) => {
+        if (r % 2) { doc.setFillColor(244, 245, 250); doc.rect(M, y, CW, 6, "F"); }
+        [String(f.ano), fmtNum(f.fco), fmtNum(-f.capex), fmtNum(f.financiamento)].forEach((t, i) => doc.text(t, i === 0 ? M + 3 : M + (i + 1) * cwT - 3, y + 4.2, { align: i === 0 ? "left" : "right" }));
+        y += 6;
+      });
+    }
+  }
+  if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); }
+
+  const total = doc.getNumberOfPages();
+  const agora = new Date().toLocaleString("pt-BR");
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.setFont("helvetica", "normal");
+    doc.text(`Laudo Três Demonstrações · ${nome} · gerado em ${agora}`, M, H - 8);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 8, { align: "right" });
+  }
+  doc.save(`${op.nomeArquivo || "Laudo_Tres_Demonstracoes"}.pdf`);
+}

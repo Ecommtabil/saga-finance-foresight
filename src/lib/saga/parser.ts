@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { Balanco, ContaExtraDRE, DRE, DadosImportados, Modo, Premissas } from "./types";
+import type { Balanco, Complementos, ContaExtraDRE, DRE, DadosImportados, Modo, Premissas } from "./types";
 
 export class PlanilhaError extends Error {
   constructor(public aba: string, public detalhe: string) {
@@ -282,6 +282,29 @@ function parsePremissas(wb: XLSX.WorkBook): {
   };
 }
 
+function parseComplementos(wb: XLSX.WorkBook): Complementos | undefined {
+  const nome = wb.SheetNames.find((n) => norm(n) === "complementos");
+  if (!nome) return undefined;
+  const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[nome], { header: 1 });
+  const achar = (prefixo: string) => rows.find((r) => r && norm(r[0]).startsWith(prefixo));
+  const num = (v: any) => {
+    if (v == null || v === "") return undefined;
+    const n = typeof v === "number" ? v : Number(String(v).replace("%", "").replace(",", "."));
+    if (!isFinite(n)) return undefined;
+    return typeof v === "string" && v.includes("%") ? n / 100 : n;
+  };
+  const capexRow = achar("capex");
+  const capex = capexRow ? Array.from({ length: 5 }, (_, i) => { const n = num(capexRow[i + 1]); return n == null ? null : Math.abs(n); }) : undefined;
+  const regime = achar("regime")?.[1];
+  return {
+    crescimentoMercado: num(achar("crescimento do mercado")?.[1]),
+    marketShare: num(achar("market share")?.[1]),
+    margemEbitdaSetor: num(achar("margem ebitda")?.[1]),
+    regimeTributario: regime ? String(regime).trim() : undefined,
+    capex: capex?.some((c) => c != null) ? capex : undefined,
+  };
+}
+
 export async function lerPlanilha(file: File, modo: Modo): Promise<DadosImportados> {
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
@@ -290,7 +313,7 @@ export async function lerPlanilha(file: File, modo: Modo): Promise<DadosImportad
   const { dre, contasExtras } = parseDRE(wb, rotulos);
   const balanco = parseBalanco(wb, modo, rotulos);
   const anos = Array.from({ length: 5 }, (_, i) => anoBase - 4 + i);
-  return { modo, empresaPlanilha: empresa, anos, dre, balanco, premissas, rotulos, contasExtrasDre: contasExtras };
+  return { modo, empresaPlanilha: empresa, anos, dre, balanco, premissas, rotulos, contasExtrasDre: contasExtras, complementos: parseComplementos(wb) };
 }
 
 /** Nome exibido para a conta: personalizado pelo usuário ou o padrão. */

@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/saga/PageHeader";
+import { LaudoTresDemonstracoes } from "@/components/saga/LaudoTresDemonstracoes";
 import { EmptyState } from "@/components/saga/EmptyState";
 import { useSaga } from "@/lib/saga/context";
 import {
@@ -877,6 +878,7 @@ function DiagnosticoPage() {
       <Tabs defaultValue="diagnostico" className="w-full">
         <TabsList>
           <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
+          <TabsTrigger value="laudo">Laudo</TabsTrigger>
           <TabsTrigger value="parametros">Parâmetros</TabsTrigger>
         </TabsList>
         <TabsContent value="diagnostico" className="mt-4 space-y-6">
@@ -904,6 +906,9 @@ function DiagnosticoPage() {
               Alguns indicadores de gestão e endividamento exigem o Balanço Patrimonial (modo Contabilidade Completa).
             </p>
           )}
+        </TabsContent>
+        <TabsContent value="laudo" className="mt-4">
+          <LaudoTresDemonstracoes dados={dados} empresa={empresa ?? null} />
         </TabsContent>
         <TabsContent value="parametros" className="mt-4">
           <ParametrosTab

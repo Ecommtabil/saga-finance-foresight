@@ -75,4 +75,15 @@ export interface DadosImportados {
   rotulos?: Record<string, string>;
   /** Linhas adicionadas pelo usuário, preservadas para o DRE analítico. */
   contasExtrasDre?: ContaExtraDRE[];
+  /** Aba opcional "Complementos": dados de mercado/regime/capex para o laudo. */
+  complementos?: Complementos;
+}
+
+export interface Complementos {
+  crescimentoMercado?: number;
+  marketShare?: number;
+  margemEbitdaSetor?: number;
+  regimeTributario?: string;
+  /** Capex por ano (magnitude positiva); null quando não informado. */
+  capex?: (number | null)[];
 }

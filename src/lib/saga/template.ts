@@ -52,6 +52,16 @@ const PREMISSAS_ROWS = [
   ["Crescimento Projetado", 0.08],
 ];
 
+/** Aba opcional usada pelo laudo "Três demonstrações". Deixe em branco o que não souber. */
+const COMPLEMENTOS_ROWS = [
+  ["Item", "Valor / Ano 1", "Ano 2", "Ano 3", "Ano 4", "Ano 5"],
+  ["Crescimento do mercado (% a.a.)", 0.06],
+  ["Market share (%)", 0.02],
+  ["Margem EBITDA do setor (%)", 0.25],
+  ["Regime de tributação", "Lucro Presumido"],
+  ["Capex (investimentos)", 60, 75, 90, 95, 110],
+];
+
 export function gerarPlanilhaModelo(modo: Modo): Blob {
   const wb = XLSX.utils.book_new();
   const wsPrem = XLSX.utils.aoa_to_sheet([["Chave", "Valor"], ...PREMISSAS_ROWS]);
@@ -70,6 +80,9 @@ export function gerarPlanilhaModelo(modo: Modo): Blob {
     ]);
     XLSX.utils.book_append_sheet(wb, wsBp, "Balanco_Simplificado");
   }
+  const wsComp = XLSX.utils.aoa_to_sheet(COMPLEMENTOS_ROWS);
+  wsComp["!cols"] = [{ wch: 36 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, wsComp, "Complementos");
   const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
   return new Blob([buf], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
