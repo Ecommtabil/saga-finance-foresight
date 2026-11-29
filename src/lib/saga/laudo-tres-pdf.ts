@@ -16,7 +16,16 @@ export interface ResumoDiagnostico {
   }[];
 }
 
-export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico }
+export interface MarcaLaudo {
+  /** Logotipo em PNG (data URL), já reduzido. */
+  logo?: string;
+  logoProporcao?: number; // largura ÷ altura
+  cargo?: string;
+  email?: string;
+  telefone?: string;
+}
+
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo }
 
 const STATUS_DIAG: Record<ResumoDiagnostico["grupos"][number]["cards"][number]["status"], Sinal> = { bom: "bom", atencao: "atencao", ruim: "critico", neutro: "info" };
 const latin1 = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/→/g, "->");
@@ -47,6 +56,25 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   doc.setFont("helvetica", "bold"); doc.setFontSize(26);
   doc.text("Três demonstrações,", M, 45); doc.text("uma história", M, 56);
   doc.setFont("helvetica", "normal"); doc.setFontSize(13); doc.text(nome, M, 72);
+  const mk = op.marca ?? {};
+  const contato = [mk.email, mk.telefone].filter((t) => t?.trim()).join("  ·  ");
+  const desenharLogo = (x: number, yTopo: number, hMax: number, wMax: number, alinharDireita = true) => {
+    if (!mk.logo) return;
+    const prop = mk.logoProporcao && isFinite(mk.logoProporcao) ? mk.logoProporcao : 1;
+    let h = hMax, w = h * prop;
+    if (w > wMax) { w = wMax; h = w / prop; }
+    try { doc.addImage(mk.logo, "PNG", alinharDireita ? x - w : x, yTopo + (hMax - h) / 2, w, h); } catch { /* logo inválido: ignora */ }
+  };
+  if (mk.logo) {
+    doc.setFillColor(255, 255, 255); doc.roundedRect(W - M - 52, 16, 52, 30, 3, 3, "F");
+    desenharLogo(W - M - 4, 19, 24, 44);
+  }
+  if (op.responsavel?.trim() || contato) {
+    doc.setFontSize(9); doc.setTextColor(220, 225, 240);
+    const resp = [op.responsavel?.trim(), mk.cargo?.trim()].filter(Boolean).join(" · ");
+    if (resp) doc.text(`Responsável: ${resp}`, M, 87);
+    if (contato) doc.text(contato, W - M, 87, { align: "right" });
+  }
   doc.setFontSize(10); doc.text(`Exercício de referência: ${l.ano}`, M, 80);
   y = 110;
   const cw = (CW - 8) / 3;
@@ -152,14 +180,20 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     }
   }
 
-  if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); }
+  if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); doc.setFontSize(8.5); doc.setTextColor(...CINZA); const sub = [mk.cargo, mk.email, mk.telefone].filter((t) => t?.trim()).join(" · "); if (sub) doc.text(sub, M, y + 9.5); }
 
   const total = doc.getNumberOfPages();
   const agora = new Date().toLocaleString("pt-BR");
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.setFont("helvetica", "normal");
-    doc.text(`Laudo Três Demonstrações · ${nome} · gerado em ${agora}`, M, H - 8);
-    doc.text(`Página ${p} de ${total}`, W - M, H - 8, { align: "right" });
+    doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.2); doc.line(M, H - 15, W - M, H - 15);
+    const temLogo = !!mk.logo;
+    if (temLogo) desenharLogo(M, H - 13.5, 7, 22, false);
+    const xT = temLogo ? M + 25 : M;
+    doc.text(`Laudo Três Demonstrações · ${nome} · gerado em ${agora}`, xT, H - 10);
+    const rodapeResp = [op.responsavel?.trim(), contato].filter(Boolean).join(" · ");
+    if (rodapeResp) doc.text(rodapeResp, xT, H - 6.5);
+    doc.text(`Página ${p} de ${total}`, W - M, H - 10, { align: "right" });
   }
   doc.save(`${op.nomeArquivo || "Laudo_Tres_Demonstracoes"}.pdf`);
 }
