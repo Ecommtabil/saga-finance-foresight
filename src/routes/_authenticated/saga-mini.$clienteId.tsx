@@ -94,7 +94,7 @@ function ClientePage() {
         )}
       </div>
 
-      <ParametrosDialog open={params} onOpenChange={setParams} pacote={pacote} meses={base.meses} />
+      <ParametrosDialog key={`${params}-${base.meses.at(-1) ?? ""}`} open={params} onOpenChange={setParams} pacote={pacote} meses={base.meses} />
 
       <Dialog open={!!previa} onOpenChange={(v) => !v && setPrevia(null)}>
         <DialogContent>

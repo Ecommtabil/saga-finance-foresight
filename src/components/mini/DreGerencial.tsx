@@ -89,7 +89,7 @@ export function DreGerencial({ base, meses, empresaId }: { base: Base; meses: st
           </button>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
         <Kpi titulo="Faturamento" valor={brl(k.faturamento)} dica="Soma da receita por produto das vendas não canceladas." serie={s((r) => r.faturamento)} />
         <Kpi titulo="Receita Líquida" valor={brl(k.receitaLiquida)} sub={`Simples ${brl(k.simples)}`} dica="Faturamento − Simples Nacional (alíquota da empresa no mês)." serie={s((r) => r.receitaLiquida)} />
         <Kpi titulo="Lucro Bruto" valor={brl(k.lucroBruto)} sub={`Margem ${mg(k.lucroBruto)}`} dica="Receita Líquida − Custos dos produtos." serie={s((r) => r.lucroBruto)} />

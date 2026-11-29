@@ -21,9 +21,9 @@ export function Kpi({ titulo, valor, sub, dica, serie, tom }: { titulo: string; 
   return (
     <div className="min-w-0 rounded-xl border bg-white p-3 shadow-sm">
       <div className="flex items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><span className="truncate">{titulo}</span><Dica texto={dica} /></div>
-      <div className={`mt-1 truncate text-lg font-bold tabular-nums ${tom === "neg" ? "text-red-700" : tom === "pos" ? "text-green-700" : "text-slate-900"}`}>{valor}</div>
+      <div className={`mt-1 text-lg font-bold tabular-nums ${tom === "neg" ? "text-red-700" : tom === "pos" ? "text-green-700" : "text-slate-900"}`}>{valor}</div>
       <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0 truncate text-xs text-slate-500">{sub}</div>
+        <div className="min-w-0 text-xs text-slate-500">{sub}</div>
         {serie && serie.length > 1 && (
           <div className="h-7 w-20 shrink-0"><ResponsiveContainer><LineChart data={serie.map((v, i) => ({ i, v }))}><Line type="monotone" dataKey="v" stroke={NAVY2} strokeWidth={1.5} dot={false} isAnimationActive={false} /></LineChart></ResponsiveContainer></div>
         )}
