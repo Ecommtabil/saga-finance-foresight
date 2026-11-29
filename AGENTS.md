@@ -60,5 +60,6 @@
 - The Laudo lives in its own menu `/laudo` (before Valuation); sections are user-selected checkboxes persisted under `saga.laudo.secoes`, with "Três demonstrações" always first. Section tables come from `src/lib/saga/laudo-secoes.ts`; the diagnosis summary comes from `montarDiagnostico` (`diagnostico-montar.ts`), shared with the Diagnóstico screen, and its weights persist under `saga.diagnostico.pesos` so laudo and screen show the same scores.
 
 ## DRE presentation
+- Use CDN asset pointers for the shared uploaded logo and compact symbol; keep only the padded favicon in public so all app placements reuse the approved artwork.
 - Keep the CPC 51 preview in a browser-safe presentation adapter, reusing imported results and analytical rows; aggregated financial data cannot establish investment/financing classifications, so missing categories and subtotals stay null rather than inventing compliance or changing the engine.
 - Laudo DRE selection is project-scoped and passed explicitly to preview/download; exported CPC 51 rows reuse the screen adapter, while the default gerencial export remains backward-compatible.

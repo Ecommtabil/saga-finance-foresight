@@ -1,3 +1,7 @@
+# Logo enviado
+- [x] Aplicar Imagem2.png na seleção de projetos, barra lateral e favicon, preservando a identidade SAGA.
+- [x] Conferir logo e navegação no computador e no celular; menu expandido/compacto e favicon carregados, sem erros.
+
 # DRE analítico
 - [x] Incluir seleção Gerencial / Analítico / CPC 51 nas demonstrações do laudo, com persistência por projeto.
 - [x] Conferir testes (6 aprovados), seleção após recarga, prévia e PDF A4 de 3 páginas: cinco categorias, ressalva, valores, Balanço/DFC e assinatura preservados.

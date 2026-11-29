@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { criarProjeto, lerEstado, trocarProjeto, type Workspace } from "@/lib/workspaces";
+import logo from "@/assets/ecommtabil-logo.png.asset.json";
 
 /** Flag de sessão: enquanto não estiver "1", o app mostra a tela de seleção de projeto. */
 export const CHAVE_SELECAO = "saga.selecao.ok";
@@ -71,6 +72,9 @@ export function SelecaoProjeto() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-lg">
         <div className="text-center">
+          <div className="mx-auto mb-5 flex w-56 items-center justify-center rounded-md bg-sidebar px-6 py-4">
+            <img src={logo.url} alt="Ecommtabil" width={327} height={190} className="h-auto w-full object-contain" />
+          </div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">SAGA</h1>
           <p className="mt-2 text-sm text-muted-foreground">Análise e Avaliação de Empresas</p>
         </div>

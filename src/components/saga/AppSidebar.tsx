@@ -42,6 +42,8 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useSaga } from "@/lib/saga/context";
 import { NAV_VIABILIDADE } from "@/components/viabilidade/nav";
+import logo from "@/assets/ecommtabil-logo.png.asset.json";
+import simbolo from "@/assets/ecommtabil-simbolo.png.asset.json";
 
 type SubItem = { title: string; url: string; icon: React.ElementType; apenasCompleta?: boolean };
 type MenuItem = SubItem & { children?: SubItem[] };
@@ -126,14 +128,13 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary font-bold text-primary-foreground">
-            S
-          </div>
-          <div className="flex flex-col leading-tight">
+      <SidebarHeader className="border-b border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
+        <div className="flex flex-col items-center gap-3">
+          <img src={logo.url} alt="Ecommtabil" width={327} height={190} className="h-auto w-36 object-contain group-data-[collapsible=icon]:hidden" />
+          <img src={simbolo.url} alt="Ecommtabil" width={144} height={133} className="hidden h-8 w-8 object-contain group-data-[collapsible=icon]:block" />
+          <div className="flex flex-col items-center leading-tight group-data-[collapsible=icon]:hidden">
             <span className="text-sm font-semibold tracking-tight">SAGA</span>
-            <span className="text-[10px] uppercase text-muted-foreground">
+            <span className="text-[10px] uppercase text-sidebar-foreground/70">
               {modo === "completa"
                 ? "Contab. Completa"
                 : modo === "basica"
