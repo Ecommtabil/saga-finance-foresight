@@ -1,4 +1,5 @@
 import type { DadosImportados } from "./types";
+import { partesDe } from "./importacao-parcial";
 import { fmtMult, fmtNum, fmtPct, safeDiv } from "./formatters";
 
 export type Sinal = "bom" | "atencao" | "critico" | "info";
@@ -26,6 +27,8 @@ export interface LaudoTres {
   conclusao: string[];
   /** Série anual do fluxo de caixa usada no laudo (anos 2..5). */
   fluxo: { ano: number; fco: number; capex: number; financiamento: number }[];
+  /** Demonstrações não importadas: o laudo é parcial quando há itens aqui. */
+  faltando: string[];
 }
 
 const pp = (n: number) => `${(n * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
@@ -102,12 +105,14 @@ export function montarLaudoTres(d: DadosImportados, moeda = "R$"): LaudoTres {
   } else itensDre.push({ pergunta: "Margem em linha com o mercado?", resposta: "Não informado", sinal: "info", texto: "Informe a margem EBITDA do setor na aba Complementos." });
   itensDre.push({ pergunta: "Regime de tributação", resposta: c.regimeTributario || "Não informado", sinal: "info", texto: `Impostos sobre vendas e lucro somam ${fmtPct(safeDiv(Math.abs(dre.deducoes[u]) + Math.abs(dre.impostos[u]), dre.receitaBruta[u]))} da receita bruta.${c.regimeTributario ? "" : " Informe o regime na aba Complementos."}` });
 
-  const capitulos: CapituloLaudo[] = [{ sigla: "DRE", titulo: "Demonstração do Resultado", tema: "Resultado", pergunta: "A empresa dá lucro?", sinal: pior(itensDre.map((i) => i.sinal)), itens: itensDre }];
+  const pt = partesDe(d);
+  const capitulos: CapituloLaudo[] = pt.dre ? [{ sigla: "DRE", titulo: "Demonstração do Resultado", tema: "Resultado", pergunta: "A empresa dá lucro?", sinal: pior(itensDre.map((i) => i.sinal)), itens: itensDre }] : [];
+  const requerDre = (it: ItemLaudo): ItemLaudo => ({ pergunta: it.pergunta, resposta: "Requer a DRE", sinal: "info", texto: "Importe a DRE para calcular este ponto." });
 
   // ---------- BP e DFC ----------
   const b = d.balanco;
   let fluxo: LaudoTres["fluxo"] = [];
-  if (b) {
+  if (b && pt.balanco) {
     const div = b.emprestimosCP[u] + b.emprestimosLP[u];
     const dl = div - b.caixa[u];
     const dlE = dre.ebitda[u] > 0 ? dl / dre.ebitda[u] : NaN;
@@ -129,7 +134,31 @@ export function montarLaudoTres(d: DadosImportados, moeda = "R$"): LaudoTres {
       { pergunta: "Prazos médios de recebimento, pagamento e estoque", resposta: `PMR ${fmtNum(pmr)}d · PME ${fmtNum(pme)}d · PMP ${fmtNum(pmp)}d`, sinal: faixa(ciclo, 60, 120, false), texto: `Ciclo financeiro de ${fmtNum(ciclo)} dias: é o tempo entre pagar o fornecedor e receber do cliente.` },
       { pergunta: "Liquidez geral, corrente e seca", resposta: `Geral ${fmtNum(lg, 2)} · Corrente ${fmtNum(lc, 2)} · Seca ${fmtNum(ls, 2)}`, sinal: faixa(lc, 1.2, 1), texto: `Para cada R$ 1 de dívida de curto prazo, há R$ ${fmtNum(lc, 2)} em ativos de curto prazo (R$ ${fmtNum(ls, 2)} sem contar estoques). Liquidez geral considera o ativo circulante sobre todo o passivo exigível.` },
     ];
-    capitulos.push({ sigla: "BP", titulo: "Balanço Patrimonial", tema: "Estrutura", pergunta: "Ela aguenta a dívida?", sinal: pior(itensBp.map((i) => i.sinal)), itens: itensBp });
+    const itensBpOk = pt.dre ? itensBp : itensBp.map((it, i) => ([1, 2, 3, 4].includes(i) ? requerDre(it) : it));
+    capitulos.push({ sigla: "BP", titulo: "Balanço Patrimonial", tema: "Estrutura", pergunta: "Ela aguenta a dívida?", sinal: pior(itensBpOk.map((i) => i.sinal)), itens: itensBpOk });
+  }
+  if (d.dfc && pt.dfc) {
+    const f = d.dfc;
+    const idx = d.anos.map((_, i) => i).filter((i) => f.fco[i] || f.fci[i] || f.fcf[i] || f.capex[i]);
+    const uu = idx.length ? idx[idx.length - 1]! : u;
+    fluxo = idx.map((i) => ({ ano: d.anos[i]!, fco: f.fco[i]!, capex: f.capex[i]!, financiamento: f.fcf[i]! }));
+    const fonte = f.fonte === "ofx" ? "extrato bancário (OFX)" : "planilha DFC";
+    const capexTot = idx.reduce((s2, i) => s2 + (f.capex[i] || Math.max(0, -f.fci[i]!)), 0);
+    const recTot = idx.reduce((s2, i) => s2 + rl[i]!, 0);
+    const mFco = pt.dre ? safeDiv(f.fco[uu]!, rl[uu]!) : NaN;
+    const conv = pt.dre ? safeDiv(f.fco[uu]!, dre.lucroLiquido[uu]!) : NaN;
+    const comp: [string, number][] = [["Operação", f.fco[uu]!], ["Investimentos", f.fci[uu]!], ["Financiamento", f.fcf[uu]!]];
+    const pesam = comp.filter(([, v]) => v < 0).sort((a, b2) => a[1] - b2[1]);
+    const itensDfc: ItemLaudo[] = [
+      pt.dre
+        ? { pergunta: "Qual a margem FCO / receita líquida?", resposta: `${fmtPct(mFco)} · conversão do lucro ${fmtPct(conv)}`, sinal: faixa(mFco, 0.1, 0), texto: `A operação gerou ${m(f.fco[uu]!)} de caixa em ${d.anos[uu]} (fonte: ${fonte}). ${conv >= 0.8 ? "O lucro está virando caixa." : "Boa parte do lucro não virou caixa."}` }
+        : { pergunta: "Quanto caixa a operação gerou?", resposta: m(f.fco[uu]!), sinal: f.fco[uu]! > 0 ? "bom" : "critico", texto: `Fonte: ${fonte}. ${f.fco[uu]! > 0 ? "A operação se paga e sobra caixa." : "A operação consome caixa."} Importe a DRE para comparar com a receita e o lucro.` },
+      { pergunta: "Como foi o capex histórico? É relevante?", resposta: `${m(capexTot)} em ${idx.length} ano(s)${pt.dre ? ` · ${fmtPct(safeDiv(capexTot, recTot))} da receita` : ""}`, sinal: "info", texto: pt.dre ? (safeDiv(capexTot, recTot) > 0.05 ? "É relevante: investimentos pesam no caixa." : "É baixo em relação à receita.") : "Valores informados na DFC." },
+      { pergunta: "Quanto caixa o financiamento consome?", resposta: m(-f.fcf[uu]!), sinal: f.fcf[uu]! >= 0 ? "atencao" : faixa(safeDiv(-f.fcf[uu]!, f.fco[uu]!), 0.3, 0.6, false), texto: f.fcf[uu]! >= 0 ? "O financiamento trouxe caixa: a empresa captou mais do que pagou de dívidas, juros e retiradas." : "Pagamentos de dívidas, juros e retiradas consumiram parte do caixa gerado." },
+      { pergunta: "Quais linhas mais pesam na geração de caixa?", resposta: pesam.map(([n2]) => n2).join(" e ") || "Nenhuma relevante", sinal: "info", texto: comp.map(([n2, v]) => `${n2}: ${m(v)}`).join("; ") + "." },
+    ];
+    capitulos.push({ sigla: "DFC", titulo: "Fluxo de Caixa", tema: "Caixa", pergunta: "O lucro vira caixa?", sinal: pior(itensDfc.map((i) => i.sinal)), itens: itensDfc });
+  } else if (b && pt.balanco && pt.dre) {
 
     const fl = fluxoLaudo(d);
     fluxo = fl.map((f) => ({ ano: f.ano, fco: f.fco, capex: f.capex, financiamento: f.financiamento }));
@@ -151,14 +180,16 @@ export function montarLaudoTres(d: DadosImportados, moeda = "R$"): LaudoTres {
 
   // ---------- Conclusão ----------
   const conclusao: string[] = [];
+  const faltando = [!pt.dre && "DRE", !pt.balanco && "Balanço Patrimonial", !pt.dfc && !(pt.dre && pt.balanco) && "Fluxo de Caixa"].filter((x): x is string => !!x);
+  if (faltando.length) conclusao.push(`Laudo parcial: ${faltando.join(", ")} não ${faltando.length > 1 ? "foram importados" : "foi importado"}; as conclusões abaixo valem só para o que foi analisado.`);
   const lucro = dre.lucroLiquido[u];
-  conclusao.push(lucro > 0 ? `A empresa dá lucro: ${m(lucro)} no último ano (${fmtPct(safeDiv(lucro, rl[u]))} da receita).` : `A empresa não dá lucro: prejuízo de ${m(-lucro)} no último ano.`);
+  if (pt.dre) conclusao.push(lucro > 0 ? `A empresa dá lucro: ${m(lucro)} no último ano (${fmtPct(safeDiv(lucro, rl[u]))} da receita).` : `A empresa não dá lucro: prejuízo de ${m(-lucro)} no último ano.`);
   const bp = capitulos.find((x) => x.sigla === "BP");
   const dfc = capitulos.find((x) => x.sigla === "DFC");
   if (bp) conclusao.push(bp.sinal === "bom" ? "A estrutura de capital é saudável e aguenta a dívida atual." : bp.sinal === "atencao" ? "A estrutura aguenta a dívida, mas com pontos de atenção." : "A estrutura está pressionada: a dívida exige atenção imediata.");
   if (dfc) conclusao.push(dfc.sinal === "bom" ? "O lucro está virando caixa de forma consistente." : "O lucro não está virando caixa na mesma proporção.");
-  if (lucro > 0 && dfc && dfc.sinal !== "bom") conclusao.push("Olhando só a DRE, a empresa parece bem; o fluxo de caixa mostra onde o dinheiro está ficando preso.");
-  else if (bp && bp.sinal === "critico" && capitulos[0].sinal !== "critico") conclusao.push("O resultado esconde o problema que está no balanço: a dívida.");
-  else conclusao.push("Olhar uma só demonstração esconde o problema que está na outra; aqui as três contam a mesma história.");
-  return { ano: d.anos[u], capitulos, conclusao, fluxo };
+  if (pt.dre && lucro > 0 && dfc && dfc.sinal !== "bom") conclusao.push("Olhando só a DRE, a empresa parece bem; o fluxo de caixa mostra onde o dinheiro está ficando preso.");
+  else if (bp && bp.sinal === "critico" && pt.dre && capitulos[0]!.sinal !== "critico") conclusao.push("O resultado esconde o problema que está no balanço: a dívida.");
+  else if (!faltando.length) conclusao.push("Olhar uma só demonstração esconde o problema que está na outra; aqui as três contam a mesma história.");
+  return { ano: d.anos[u], capitulos, conclusao, fluxo, faltando };
 }

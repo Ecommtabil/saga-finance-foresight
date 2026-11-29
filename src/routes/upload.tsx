@@ -22,6 +22,9 @@ import { importarFonteBruta } from "@/lib/saga/etl-client";
 import { toast } from "sonner";
 import { salvarAtual } from "@/lib/workspaces";
 import { EditarNomesContas } from "@/components/saga/EditarNomesContas";
+import { ImportacaoIndividual } from "@/components/saga/ImportacaoIndividual";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PARTES, partesDe } from "@/lib/saga/importacao-parcial";
 
 function oferecerSalvar() {
   // espera o autosave gravar os novos dados antes de salvar o projeto
@@ -118,6 +121,15 @@ function UploadPage() {
         subtitulo={`Modo: ${modo === "completa" ? "Contabilidade Completa" : "Dados Básicos"}`}
       />
 
+      <Tabs defaultValue={dados?.partes && !Object.values(dados.partes).every(Boolean) ? "individual" : "completa"}>
+        <TabsList>
+          <TabsTrigger value="completa">Planilha completa</TabsTrigger>
+          <TabsTrigger value="individual">Por demonstração</TabsTrigger>
+        </TabsList>
+        <TabsContent value="individual" className="mt-4">
+          <ImportacaoIndividual modo={modo} dados={dados} setDados={setDados} onImportado={oferecerSalvar} onErro={setErro} />
+        </TabsContent>
+        <TabsContent value="completa" className="mt-4 space-y-6">
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -208,6 +220,9 @@ function UploadPage() {
         </CardContent>
       </Card>
 
+        </TabsContent>
+      </Tabs>
+
       {erro && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -239,6 +254,16 @@ function UploadPage() {
             </div>
           </CardHeader>
           <CardContent>
+            <div className="mb-4 flex flex-wrap gap-2">
+              {PARTES.map((p) => {
+                const ok = partesDe(dados)[p.id];
+                return (
+                  <span key={p.id} className={`rounded-full px-3 py-0.5 text-xs ${ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground line-through"}`}>
+                    {p.nome}
+                  </span>
+                );
+              })}
+            </div>
             <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
               <Item label="Empresa (planilha)" v={dados.empresaPlanilha || "—"} />
               <Item label="Ano base" v={String(dados.anos[idx])} />

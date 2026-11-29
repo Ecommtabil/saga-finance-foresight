@@ -48,3 +48,7 @@
 ## Saga Mini
 - Marketplace DRE math lives only in the pure `src/lib/mini/engine.ts` (tested): cancelled lines zero everything, fees normalized positive, Simples per line (company→month→client default), fixed costs never split by channel. Screens, simulators and the PPTX (`src/lib/mini/pptx.ts`) all read from it.
 - Saga Mini data is in Lovable Cloud tables `mini_*` (per-user RLS) behind the `_authenticated` gate at `/saga-mini`; imports replace only the months present in the file.
+
+## Importação por demonstração
+- Partial imports (DRE, Balanço, DFC, Premissas, Complementos) live in `src/lib/saga/importacao-parcial.ts`, keep the `DadosImportados` shape and mark presence in `partes` (absent = legacy full import) so existing screens keep working; reports check `partesDe` to show only imported parts.
+- An imported DFC (`dados.dfc`, from the DFC sheet or OFX/Fluxo Reverso transactions grouped by year) takes precedence over the DRE+BP reconstruction in the laudo; the full template does not ship a DFC sheet so sample values never leak into analyses.

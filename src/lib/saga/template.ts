@@ -62,7 +62,24 @@ const COMPLEMENTOS_ROWS = [
   ["Capex (investimentos)", 60, 75, 90, 95, 110],
 ];
 
+/** Aba opcional "DFC" (mesma ordem de linhas é obrigatória). Saídas negativas. */
+const DFC_ROWS = [
+  ["Fluxo de Caixa Operacional (FCO)", 150, 180, 210, 240, 270],
+  ["Fluxo de Caixa de Investimento (FCI)", -60, -75, -90, -95, -110],
+  ["Fluxo de Caixa de Financiamento (FCF)", -40, -45, -50, -55, -60],
+  ["Capex (investimentos)", 60, 75, 90, 95, 110],
+];
+
 export function gerarPlanilhaModelo(modo: Modo): Blob {
+  const wb = montarModeloWb(modo);
+  const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+  return new Blob([buf], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+}
+
+/** `comDfc` só nos modelos individuais: a planilha completa continua com as abas de sempre. */
+export function montarModeloWb(modo: Modo, comDfc = false): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
   const wsPrem = XLSX.utils.aoa_to_sheet([["Chave", "Valor"], ...PREMISSAS_ROWS]);
   XLSX.utils.book_append_sheet(wb, wsPrem, "Premissas");
@@ -83,10 +100,12 @@ export function gerarPlanilhaModelo(modo: Modo): Blob {
   const wsComp = XLSX.utils.aoa_to_sheet(COMPLEMENTOS_ROWS);
   wsComp["!cols"] = [{ wch: 36 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, wsComp, "Complementos");
-  const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
-  return new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  if (comDfc) {
+    const wsDfc = XLSX.utils.aoa_to_sheet([HEADER_ANOS, ...DFC_ROWS]);
+    wsDfc["!cols"] = [{ wch: 38 }];
+    XLSX.utils.book_append_sheet(wb, wsDfc, "DFC");
+  }
+  return wb;
 }
 
 export function baixarPlanilhaModelo(modo: Modo) {

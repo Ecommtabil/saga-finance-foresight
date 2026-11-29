@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { BarChart3, Database, FileText, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -90,7 +91,12 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
           </div>
         </section>
       ))}
-      {!dados.balanco && <p className="text-sm text-muted-foreground">Balanço e Fluxo de Caixa exigem o modo Contabilidade Completa.</p>}
+      {laudo.faltando.length > 0 && (
+        <div className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          <strong className="text-foreground">Laudo parcial.</strong> Não importado: {laudo.faltando.join(", ")}.{" "}
+          Importe essas partes em <Link to="/upload" className="underline">Importação</Link> para completar o laudo.
+        </div>
+      )}
 
       <Card><CardContent className="space-y-2 p-5">
         <h3 className="font-semibold">Conclusão</h3>

@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { Balanco, Complementos, ContaExtraDRE, DRE, DadosImportados, Modo, Premissas } from "./types";
+import type { Balanco, Complementos, DFCImportada, ContaExtraDRE, DRE, DadosImportados, Modo, Premissas } from "./types";
 
 export class PlanilhaError extends Error {
   constructor(public aba: string, public detalhe: string) {
@@ -186,7 +186,7 @@ export const CAMPOS_BP: { key: keyof Balanco; label: string }[] = [
   { key: "passivoTotal", label: "Passivo + PL Total" },
 ];
 
-function parseDRE(
+export function parseDRE(
   wb: XLSX.WorkBook,
   rotulos: Record<string, string>,
 ): { dre: DRE; contasExtras: ContaExtraDRE[] } {
@@ -204,7 +204,7 @@ function parseDRE(
   return { dre, contasExtras };
 }
 
-function parseBalanco(
+export function parseBalanco(
   wb: XLSX.WorkBook,
   modo: Modo,
   rotulos: Record<string, string>,
@@ -247,7 +247,7 @@ function parseBalanco(
   return lerPorPosicao(rows, CAMPOS_BP, "Balanco", "bp", rotulos) as unknown as Balanco;
 }
 
-function parsePremissas(wb: XLSX.WorkBook): {
+export function parsePremissas(wb: XLSX.WorkBook): {
   premissas: Premissas;
   empresa: string;
   anoBase: number;
@@ -282,7 +282,7 @@ function parsePremissas(wb: XLSX.WorkBook): {
   };
 }
 
-function parseComplementos(wb: XLSX.WorkBook): Complementos | undefined {
+export function parseComplementos(wb: XLSX.WorkBook): Complementos | undefined {
   const nome = wb.SheetNames.find((n) => norm(n) === "complementos");
   if (!nome) return undefined;
   const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[nome], { header: 1 });
@@ -313,7 +313,28 @@ export async function lerPlanilha(file: File, modo: Modo): Promise<DadosImportad
   const { dre, contasExtras } = parseDRE(wb, rotulos);
   const balanco = parseBalanco(wb, modo, rotulos);
   const anos = Array.from({ length: 5 }, (_, i) => anoBase - 4 + i);
-  return { modo, empresaPlanilha: empresa, anos, dre, balanco, premissas, rotulos, contasExtrasDre: contasExtras, complementos: parseComplementos(wb) };
+  const temDfc = wb.SheetNames.some((n) => norm(n) === "dfc");
+  return {
+    modo, empresaPlanilha: empresa, anos, dre, balanco, premissas, rotulos, contasExtrasDre: contasExtras,
+    complementos: parseComplementos(wb),
+    dfc: temDfc ? parseDFC(wb, rotulos) : undefined,
+    partes: { dre: true, balanco: true, dfc: temDfc, premissas: true, complementos: !!parseComplementos(wb) },
+  };
+}
+
+export const CAMPOS_DFC: { key: "fco" | "fci" | "fcf" | "capex"; label: string }[] = [
+  { key: "fco", label: "Fluxo de Caixa Operacional (FCO)" },
+  { key: "fci", label: "Fluxo de Caixa de Investimento (FCI)" },
+  { key: "fcf", label: "Fluxo de Caixa de Financiamento (FCF)" },
+  { key: "capex", label: "Capex (investimentos)" },
+];
+
+/** Aba "DFC": lida pela posição das linhas, como DRE e Balanço. */
+export function parseDFC(wb: XLSX.WorkBook, rotulos: Record<string, string>): DFCImportada {
+  const ws = getSheet(wb, "DFC");
+  const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
+  const v = lerPorPosicao(rows, CAMPOS_DFC, "DFC", "dfc", rotulos);
+  return { fco: v.fco!, fci: v.fci!, fcf: v.fcf!, capex: v.capex!.map((c) => Math.abs(c)), fonte: "planilha" };
 }
 
 /** Nome exibido para a conta: personalizado pelo usuário ou o padrão. */

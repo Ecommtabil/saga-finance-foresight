@@ -77,6 +77,23 @@ export interface DadosImportados {
   contasExtrasDre?: ContaExtraDRE[];
   /** Aba opcional "Complementos": dados de mercado/regime/capex para o laudo. */
   complementos?: Complementos;
+  /** DFC informada (aba DFC ou extrato OFX); quando ausente, o fluxo é reconstruído de DRE + Balanço. */
+  dfc?: DFCImportada;
+  /** Partes efetivamente importadas. Ausente = importação completa antiga. */
+  partes?: PartesImportadas;
+}
+
+export type ParteImportacao = "dre" | "balanco" | "dfc" | "premissas" | "complementos";
+export type PartesImportadas = Record<ParteImportacao, boolean>;
+
+export interface DFCImportada {
+  fco: number[];
+  fci: number[];
+  fcf: number[];
+  /** Capex por ano (magnitude positiva). */
+  capex: number[];
+  fonte: "planilha" | "ofx";
+  arquivo?: string;
 }
 
 export interface Complementos {
