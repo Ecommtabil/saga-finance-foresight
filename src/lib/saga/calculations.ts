@@ -86,26 +86,74 @@ export function crescimento(d: DadosImportados) {
   };
 }
 
+/**
+ * Fluxo de caixa a partir de DRE + Balanço (anos com saldo anterior, ou seja, a partir do 2º ano).
+ * Direto e indireto partem das mesmas variações patrimoniais, por isso fecham entre si e com a
+ * variação do caixa do Balanço (diferença só aparece se o Balanço não fechar Ativo = Passivo).
+ */
+export function fluxoCaixaBase(d: DadosImportados) {
+  const b = d.balanco;
+  if (!b || d.anos.length < 2) return null;
+  const idx = d.anos.map((_, i) => i).slice(1);
+  const at = (arr: number[] | undefined, i: number) => arr?.[i] ?? 0;
+  const delta = (arr: number[] | undefined) => idx.map((i) => at(arr, i) - at(arr, i - 1));
+  const serie = (f: (i: number) => number) => idx.map(f);
+  const outrosAC = d.anos.map((_, i) => at(b.ativoCirculante, i) - at(b.caixa, i) - at(b.contasReceber, i) - at(b.estoques, i));
+  const outrosPC = d.anos.map((_, i) => at(b.passivoCirculante, i) - at(b.fornecedores, i) - at(b.emprestimosCP, i));
+  const outrosPNC = d.anos.map((_, i) => at(b.passivoNaoCirculante, i) - at(b.emprestimosLP, i));
+
+  const ll = serie((i) => at(d.dre.lucroLiquido, i));
+  const depr = serie((i) => Math.abs(at(d.dre.depreciacao, i)));
+  const varCR = delta(b.contasReceber).map((v) => -v);
+  const varEst = delta(b.estoques).map((v) => -v);
+  const varForn = delta(b.fornecedores);
+  const varOutrosAC = delta(outrosAC).map((v) => -v);
+  const varOutrosPC = delta(outrosPC);
+  const caixaOp = ll.map((v, k) => v + depr[k] + varCR[k] + varEst[k] + varForn[k] + varOutrosAC[k] + varOutrosPC[k]);
+
+  const capexInf = d.complementos?.capex;
+  const dANC = delta(b.ativoNaoCirculante);
+  const capexImplicito = dANC.map((v, k) => v + depr[k]);
+  const capexInformado = idx.map((i) => capexInf?.[i] != null);
+  const capex = idx.map((i, k) => (capexInf?.[i] != null ? -Math.abs(capexInf[i] as number) : -capexImplicito[k]));
+  const outrosInv = capex.map((c, k) => -capexImplicito[k] - c);
+  const caixaInv = capex.map((c, k) => c + outrosInv[k]);
+
+  const varEmprestimos = idx.map((i) => at(b.emprestimosCP, i) + at(b.emprestimosLP, i) - at(b.emprestimosCP, i - 1) - at(b.emprestimosLP, i - 1));
+  const varOutrosPNC = delta(outrosPNC);
+  const movPL = delta(b.patrimonioLiquido).map((v, k) => v - ll[k]);
+  const caixaFin = varEmprestimos.map((v, k) => v + varOutrosPNC[k] + movPL[k]);
+
+  const variacao = caixaOp.map((v, k) => v + caixaInv[k] + caixaFin[k]);
+  const variacaoBalanco = delta(b.caixa);
+  const diferenca = variacao.map((v, k) => v - variacaoBalanco[k]);
+  return {
+    anos: idx.map((i) => d.anos[i]), idx, ll, depr, varCR, varEst, varForn, varOutrosAC, varOutrosPC, caixaOp,
+    capex, capexInformado, outrosInv, caixaInv, varEmprestimos, varOutrosPNC, movPL, caixaFin,
+    variacao, variacaoBalanco, diferenca,
+  };
+}
+
 export function fluxoCaixaDireto(d: DadosImportados) {
-  const rl = d.dre.receitaLiquida;
-  const recebimentos = rl.map((v) => v * 0.98);
-  const pagamentos = d.dre.cmv.map((v, i) => v + d.dre.despOperacionais[i]);
-  const impostos = d.dre.impostos;
-  const caixaOp = recebimentos.map((v, i) => v + pagamentos[i] + impostos[i]);
-  const caixaInv = d.dre.depreciacao.map((v) => v * 1.5);
-  const caixaFin = d.dre.resultadoFinanceiro;
-  const variacao = caixaOp.map((v, i) => v + caixaInv[i] + caixaFin[i]);
-  return { recebimentos, pagamentos, impostos, caixaOp, caixaInv, caixaFin, variacao };
+  const base = fluxoCaixaBase(d);
+  if (!base) return null;
+  const v = (arr: number[]) => base.idx.map((i) => arr[i] ?? 0);
+  const rl = v(d.dre.receitaLiquida);
+  const custos = base.idx.map((i) => (d.dre.cmv[i] ?? 0) + (d.dre.despOperacionais[i] ?? 0));
+  const resFin = v(d.dre.resultadoFinanceiro);
+  const impostos = v(d.dre.impostos);
+  const recebimentos = rl.map((x, k) => x + base.varCR[k]);
+  const pagamentos = custos.map((x, k) => x + base.varEst[k] + base.varForn[k]);
+  // Resultado-caixa (LL + depreciação) menos as linhas acima: normalmente zero; captura contas extras.
+  const outrosResultado = base.ll.map((x, k) => x + base.depr[k] - (rl[k] + custos[k] + resFin[k] + impostos[k]));
+  const outrosCapitalGiro = base.varOutrosAC.map((x, k) => x + base.varOutrosPC[k]);
+  const caixaOp = recebimentos.map((x, k) => x + pagamentos[k] + resFin[k] + impostos[k] + outrosResultado[k] + outrosCapitalGiro[k]);
+  const variacao = caixaOp.map((x, k) => x + base.caixaInv[k] + base.caixaFin[k]);
+  return { ...base, recebimentos, pagamentos, resFin, impostos, outrosResultado, outrosCapitalGiro, caixaOp, variacao };
 }
 
 export function fluxoCaixaIndireto(d: DadosImportados) {
-  const ll = d.dre.lucroLiquido;
-  const depr = d.dre.depreciacao.map((v) => Math.abs(v));
-  const caixaOp = ll.map((v, i) => v + depr[i]);
-  const caixaInv = d.dre.depreciacao.map((v) => v * 1.5);
-  const caixaFin = d.dre.resultadoFinanceiro;
-  const variacao = caixaOp.map((v, i) => v + caixaInv[i] + caixaFin[i]);
-  return { lucroLiquido: ll, depreciacao: depr, caixaOp, caixaInv, caixaFin, variacao };
+  return fluxoCaixaBase(d);
 }
 
 export function calcularWACC(p: Premissas): number {

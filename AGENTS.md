@@ -52,3 +52,6 @@
 ## Importação por demonstração
 - Partial imports (DRE, Balanço, DFC, Premissas, Complementos) live in `src/lib/saga/importacao-parcial.ts`, keep the `DadosImportados` shape and mark presence in `partes` (absent = legacy full import) so existing screens keep working; reports check `partesDe` to show only imported parts.
 - An imported DFC (`dados.dfc`, from the DFC sheet or OFX/Fluxo Reverso transactions grouped by year) takes precedence over the DRE+BP reconstruction in the laudo; the full template does not ship a DFC sheet so sample values never leak into analyses.
+
+## Fluxo de caixa (DRE + Balanço)
+- Direct and indirect cash flow both derive from `fluxoCaixaBase` in `src/lib/saga/calculations.ts` (balance-sheet deltas, real capex from Complementos when present, residual ANC line), so both always equal Δcaixa of the Balanço; the screen shows a reconciliation row. Tested in `fluxo-caixa.test.ts`.

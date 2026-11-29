@@ -33,8 +33,29 @@ function FluxoPage() {
   if (!dados) return <><PageHeader titulo="Fluxo de Caixa" /><EmptyState titulo="Fluxo indisponível" /></>;
   const dir = fluxoCaixaDireto(dados);
   const ind = fluxoCaixaIndireto(dados);
+  if (!dir || !ind)
+    return (
+      <>
+        <PageHeader titulo="Fluxo de Caixa" />
+        <EmptyState titulo="Fluxo indisponível" />
+      </>
+    );
   const moeda = empresa?.moeda ?? "R$";
-  const bateu = dir.variacao.every((v, i) => Math.abs(v - ind.variacao[i]) < 1);
+  const bateu = dir.variacao.every((v, i) => Math.abs(v - ind.variacao[i]) < 1 && Math.abs(v - ind.variacaoBalanco[i]) < 1);
+  const algumCapexEstimado = ind.capexInformado.some((x) => !x);
+  const conferencia = [
+    { label: "Variação de caixa no Balanço", values: ind.variacaoBalanco, bold: true },
+    { label: "Diferença (fluxo − Balanço)", values: ind.diferenca, indent: true },
+  ];
+  const investimento = [
+    { label: algumCapexEstimado ? "Capex (estimado: Δ ativo não circulante + depreciação quando não informado)" : "Capex (informado em Complementos)", values: ind.capex, indent: true },
+    { label: "Outras variações do ativo não circulante", values: ind.outrosInv, indent: true },
+    { label: "= Caixa de Investimento", values: ind.caixaInv, bold: true },
+    { label: "Variação de empréstimos (CP + LP)", values: ind.varEmprestimos, indent: true },
+    { label: "Outros passivos não circulantes", values: ind.varOutrosPNC, indent: true },
+    { label: "Aportes / (dividendos) e ajustes do PL", values: ind.movPL, indent: true },
+    { label: "= Caixa de Financiamento", values: ind.caixaFin, bold: true },
+  ];
   return (
     <div className="space-y-6">
       <PageHeader
@@ -47,7 +68,7 @@ function FluxoPage() {
             }`}
           >
             {bateu ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-            {bateu ? "Métodos batem no caixa final" : "Divergência entre métodos"}
+            {bateu ? "Métodos batem com o caixa do Balanço" : "Divergência com o caixa do Balanço"}
           </div>
         }
       />
@@ -58,39 +79,47 @@ function FluxoPage() {
         </TabsList>
         <TabsContent value="direto" className="mt-4">
           <FinancialTable
-            anos={dados.anos}
+            anos={ind.anos}
             moeda={moeda}
             analises
-            baseAV={dados.dre.receitaLiquida}
+            baseAV={ind.idx.map((i) => dados.dre.receitaLiquida[i] ?? 0)}
             baseAVLabel="a Receita Líquida"
             rows={[
-              { label: "Recebimentos de Clientes", values: dir.recebimentos, indent: true },
-              { label: "Pagamentos a Fornecedores/Despesas", values: dir.pagamentos, indent: true },
-              { label: "Impostos Pagos", values: dir.impostos, indent: true },
+              { label: "Recebimentos de clientes (receita − Δ contas a receber)", values: dir.recebimentos, indent: true },
+              { label: "Pagamentos a fornecedores e despesas", values: dir.pagamentos, indent: true },
+              { label: "Resultado financeiro", values: dir.resFin, indent: true },
+              { label: "Impostos pagos", values: dir.impostos, indent: true },
+              { label: "Outros itens de resultado", values: dir.outrosResultado, indent: true },
+              { label: "Outros ativos/passivos circulantes", values: dir.outrosCapitalGiro, indent: true },
               { label: "= Caixa Operacional", values: dir.caixaOp, bold: true },
-              { label: "Caixa de Investimento (CAPEX)", values: dir.caixaInv, indent: true },
-              { label: "Caixa de Financiamento", values: dir.caixaFin, indent: true },
+              ...investimento,
               { label: "= Variação de Caixa", values: dir.variacao, bold: true },
+              ...conferencia,
             ]}
           />
           <p className="mt-3 text-xs text-muted-foreground">
-            Variação total no período: {fmtMoney(dir.variacao.reduce((a, b) => a + b, 0), moeda)}
+            O primeiro ano ({dados.anos[0]}) não aparece porque não há saldo anterior para medir as variações. Variação total no período: {fmtMoney(dir.variacao.reduce((a, b) => a + b, 0), moeda)}
           </p>
         </TabsContent>
         <TabsContent value="indireto" className="mt-4">
           <FinancialTable
-            anos={dados.anos}
+            anos={ind.anos}
             moeda={moeda}
             analises
-            baseAV={dados.dre.receitaLiquida}
+            baseAV={ind.idx.map((i) => dados.dre.receitaLiquida[i] ?? 0)}
             baseAVLabel="a Receita Líquida"
             rows={[
-              { label: "Lucro Líquido", values: ind.lucroLiquido, indent: true },
-              { label: "(+) Depreciação", values: ind.depreciacao, indent: true },
+              { label: "Lucro Líquido", values: ind.ll, indent: true },
+              { label: "(+) Depreciação", values: ind.depr, indent: true },
+              { label: "(−) Aumento de contas a receber", values: ind.varCR, indent: true },
+              { label: "(−) Aumento de estoques", values: ind.varEst, indent: true },
+              { label: "(+) Aumento de fornecedores", values: ind.varForn, indent: true },
+              { label: "Outros ativos circulantes", values: ind.varOutrosAC, indent: true },
+              { label: "Outros passivos circulantes", values: ind.varOutrosPC, indent: true },
               { label: "= Caixa Operacional", values: ind.caixaOp, bold: true },
-              { label: "Caixa de Investimento (CAPEX)", values: ind.caixaInv, indent: true },
-              { label: "Caixa de Financiamento", values: ind.caixaFin, indent: true },
+              ...investimento,
               { label: "= Variação de Caixa", values: ind.variacao, bold: true },
+              ...conferencia,
             ]}
           />
         </TabsContent>
