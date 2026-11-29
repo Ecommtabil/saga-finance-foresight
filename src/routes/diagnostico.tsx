@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/saga/PageHeader";
 import { LaudoTresDemonstracoes } from "@/components/saga/LaudoTresDemonstracoes";
+import type { ResumoDiagnostico } from "@/lib/saga/laudo-tres-pdf";
 import { EmptyState } from "@/components/saga/EmptyState";
 import { useSaga } from "@/lib/saga/context";
 import {
@@ -837,6 +838,22 @@ function DiagnosticoPage() {
     },
   ];
 
+  const notasGrupos = secoes.map((sec, i) => ({ score: mediaScores(sec.cards), peso: pesos[i] ?? 0 }));
+  const notaGeral = scorePonderado(notasGrupos) ?? 0;
+  const classe = classificarScore(notaGeral);
+  const resumoDiagnostico: ResumoDiagnostico = {
+    ano: anoAtual,
+    nota: notaGeral,
+    letra: classe.letra,
+    rotulo: classe.rotulo,
+    grupos: secoes.map((sec, i) => ({
+      titulo: sec.titulo,
+      nota: notasGrupos[i].score,
+      peso: notasGrupos[i].peso,
+      cards: sec.cards.map((c) => ({ titulo: c.titulo, valor: c.valor, status: c.status, nota: c.score, interpretacao: c.interpretacao, referencia: c.referencia })),
+    })),
+  };
+
   const exportar = () => {
     gerarDiagnosticoPDF({
       empresa: empresa?.nome || "Empresa",
@@ -908,7 +925,7 @@ function DiagnosticoPage() {
           )}
         </TabsContent>
         <TabsContent value="laudo" className="mt-4">
-          <LaudoTresDemonstracoes dados={dados} empresa={empresa ?? null} />
+          <LaudoTresDemonstracoes dados={dados} empresa={empresa ?? null} diagnostico={resumoDiagnostico} />
         </TabsContent>
         <TabsContent value="parametros" className="mt-4">
           <ParametrosTab

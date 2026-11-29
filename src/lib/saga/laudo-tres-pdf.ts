@@ -3,7 +3,24 @@ import type { DadosImportados, Empresa } from "./types";
 import { fmtNum } from "./formatters";
 import { montarLaudoTres, type Sinal } from "./laudo-tres";
 
-export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string }
+export interface ResumoDiagnostico {
+  ano: number;
+  nota: number;
+  letra: string;
+  rotulo: string;
+  grupos: {
+    titulo: string;
+    nota: number | null;
+    peso: number;
+    cards: { titulo: string; valor: string; status: "bom" | "atencao" | "ruim" | "neutro"; nota: number | null; interpretacao: string; referencia: string }[];
+  }[];
+}
+
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico }
+
+const STATUS_DIAG: Record<ResumoDiagnostico["grupos"][number]["cards"][number]["status"], Sinal> = { bom: "bom", atencao: "atencao", ruim: "critico", neutro: "info" };
+const latin1 = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/→/g, "->");
+const notaTxt = (n: number | null) => (n == null || !isFinite(n) ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 
 const NAVY: [number, number, number] = [42, 53, 102];
 const TEAL: [number, number, number] = [42, 150, 150];
@@ -86,6 +103,55 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
       });
     }
   }
+  // Apêndice: diagnóstico dos indicadores (só lê as notas já calculadas na tela)
+  const dg = op.diagnostico;
+  if (dg) {
+    nova();
+    doc.setFillColor(...NAVY); doc.roundedRect(M, y, 40, 10, 5, 5, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("INDICADORES", M + 20, y + 7, { align: "center" });
+    doc.setTextColor(...NAVY); doc.setFontSize(16); doc.text("Diagnóstico dos indicadores", M + 45, y + 7.5);
+    y += 15; doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...CINZA);
+    doc.text(`Resumo do exercício ${dg.ano}: cada indicador recebe uma nota de 0 a 100.`, M, y); y += 8;
+    // Nota geral
+    doc.setFillColor(244, 245, 250); doc.roundedRect(M, y, CW, 30, 3, 3, "F");
+    doc.setFillColor(...NAVY); doc.roundedRect(M + 5, y + 5, 20, 20, 3, 3, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text(dg.letra, M + 15, y + 18, { align: "center" });
+    doc.setTextColor(...NAVY); doc.setFontSize(13); doc.text(`Nota geral ${notaTxt(dg.nota)} · ${dg.rotulo}`, M + 31, y + 12);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...CINZA);
+    doc.text(linhas("Como ler: 40 pontos = limite de atenção; 70 = limite saudável. Acima de 70 a empresa está bem; abaixo de 40 o ponto é crítico.", CW - 40, 9), M + 31, y + 18);
+    y += 36;
+    const gw = (CW - 8) / 3;
+    dg.grupos.forEach((g, i) => {
+      const x = M + i * (gw + 4);
+      doc.setDrawColor(225, 228, 236); doc.roundedRect(x, y, gw, 18, 2, 2, "S");
+      doc.setTextColor(...CINZA); doc.setFontSize(8.5); doc.text(`${g.titulo} (peso ${fmtNum(g.peso)}%)`, x + 4, y + 6);
+      doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(notaTxt(g.nota), x + 4, y + 14);
+      doc.setFont("helvetica", "normal");
+    });
+    y += 26;
+    for (const g of dg.grupos) {
+      espaco(20);
+      doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(g.titulo, M, y); y += 4;
+      for (const c of g.cards) {
+        const sinal = STATUS_DIAG[c.status];
+        const txt = linhas(c.interpretacao, CW - 50, 8.5);
+        const ref = `Referência: ${latin1(c.referencia)}`;
+        const h = 14 + txt.length * 4;
+        espaco(h + 2);
+        doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, h, 1.5, 1.5, "S");
+        doc.setFillColor(...COR[sinal]); doc.rect(M, y, 1.8, h, "F");
+        doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(9.5); doc.text(c.titulo, M + 5, y + 5.5);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text(txt, M + 5, y + 10);
+        doc.setFontSize(7); doc.text(ref, M + 5, y + h - 2.5);
+        doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(c.valor, W - M - 4, y + 6.5, { align: "right" });
+        doc.setFontSize(7.5); doc.setTextColor(...COR[sinal]); doc.text(`${ROTULO[sinal].toUpperCase()} · NOTA ${notaTxt(c.nota)}`, W - M - 4, y + 11.5, { align: "right" });
+        doc.setFont("helvetica", "normal");
+        y += h + 2;
+      }
+      y += 4;
+    }
+  }
+
   if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); }
 
   const total = doc.getNumberOfPages();

@@ -9,13 +9,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { DadosImportados, Empresa } from "@/lib/saga/types";
 import { montarLaudoTres, type Sinal } from "@/lib/saga/laudo-tres";
-import { gerarLaudoTresPdf } from "@/lib/saga/laudo-tres-pdf";
+import { gerarLaudoTresPdf, type ResumoDiagnostico } from "@/lib/saga/laudo-tres-pdf";
 
 const COR: Record<Sinal, string> = { bom: "bg-emerald-600", atencao: "bg-amber-500", critico: "bg-red-600", info: "bg-slate-400" };
 const TXT: Record<Sinal, string> = { bom: "Saudável", atencao: "Atenção", critico: "Crítico", info: "Informativo" };
 const ICONE = { DRE: BarChart3, BP: ShieldCheck, DFC: Database };
 
-export function LaudoTresDemonstracoes({ dados, empresa }: { dados: DadosImportados; empresa: Empresa | null }) {
+export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados: DadosImportados; empresa: Empresa | null; diagnostico?: ResumoDiagnostico }) {
   const laudo = useMemo(() => montarLaudoTres(dados, empresa?.moeda ?? "R$"), [dados, empresa?.moeda]);
   const [aberto, setAberto] = useState(false);
   const [arquivo, setArquivo] = useState(`Laudo_3_Demonstracoes_${(empresa?.nome || "empresa").replace(/\s+/g, "_")}`);
@@ -83,7 +83,7 @@ export function LaudoTresDemonstracoes({ dados, empresa }: { dados: DadosImporta
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Laudo — Três demonstrações</DialogTitle>
-            <DialogDescription>Relatório A4 com capa, os três capítulos e a conclusão.</DialogDescription>
+            <DialogDescription>Relatório A4 com capa, os três capítulos, a conclusão e, ao final, o resumo dos indicadores do Diagnóstico.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div><Label htmlFor="l3-arq">Nome do arquivo</Label><Input id="l3-arq" value={arquivo} onChange={(e) => setArquivo(e.target.value)} /></div>
@@ -91,7 +91,7 @@ export function LaudoTresDemonstracoes({ dados, empresa }: { dados: DadosImporta
             <div><Label htmlFor="l3-obs">Observações na capa (opcional)</Label><Textarea id="l3-obs" value={obs} onChange={(e) => setObs(e.target.value)} /></div>
           </div>
           <DialogFooter>
-            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs }); setAberto(false); }}>Baixar PDF</Button>
+            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico }); setAberto(false); }}>Baixar PDF</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
