@@ -78,13 +78,6 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     }
   };
 
-  // Capa
-  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 95, "F");
-  doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "normal"); doc.setFontSize(11);
-  doc.text("LAUDO DE DIAGNÓSTICO", M, 30);
-  doc.setFont("helvetica", "bold"); doc.setFontSize(26);
-  doc.text("Três demonstrações,", M, 45); doc.text("uma história", M, 56);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(13); doc.text(nome, M, 72);
   const mk = op.marca ?? {};
   const contato = [mk.email, mk.telefone].filter((t) => t?.trim()).join("  ·  ");
   const desenharLogo = (x: number, yTopo: number, hMax: number, wMax: number, alinharDireita = true) => {
@@ -94,23 +87,47 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     if (w > wMax) { w = wMax; h = w / prop; }
     try { doc.addImage(mk.logo, "PNG", alinharDireita ? x - w : x, yTopo + (hMax - h) / 2, w, h); } catch { /* logo inválido: ignora */ }
   };
-  if (mk.logo) {
-    doc.setFillColor(255, 255, 255); doc.roundedRect(W - M - 52, 16, 52, 30, 3, 3, "F");
-    desenharLogo(W - M - 4, 19, 24, 44);
-  }
-  if (op.responsavel?.trim() || contato) {
-    doc.setFontSize(9); doc.setTextColor(220, 225, 240);
-    const resp = [op.responsavel?.trim(), mk.cargo?.trim()].filter(Boolean).join(" · ");
-    if (resp) doc.text(`Responsável: ${resp}`, M, 87);
-    if (contato) doc.text(contato, W - M, 87, { align: "right" });
-  }
-  doc.setFontSize(10); doc.text(`Exercício de referência: ${l.ano}`, M, 80);
-  y = 110;
-  if (!sec.tres) {
-    doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Conteúdo deste laudo", M, y); y += 8;
-    doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
-    ORDEM_SECOES.filter((o) => sec[o.chave] && (o.chave !== "diagnostico" || op.diagnostico)).forEach((o, i) => { doc.text(`${i + 1}. ${o.titulo}`, M, y); y += 6; });
-    if (op.observacoes?.trim()) { y += 4; doc.setTextColor(...CINZA); const ls = linhas(`Observações: ${op.observacoes}`, CW, 9); doc.text(ls, M, y); y += ls.length * 4.5; }
+  // Capa (página inteira, sem rodapé)
+  const DOURADO: [number, number, number] = [201, 162, 39];
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 190, "F");
+  doc.setFillColor(...DOURADO); doc.rect(0, 190, W, 2.5, "F");
+  if (mk.logo) { doc.setFillColor(255, 255, 255); doc.roundedRect(M, 18, 56, 30, 3, 3, "F"); desenharLogo(M + 4, 21, 24, 48, false); }
+  doc.setTextColor(200, 208, 230); doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+  doc.text(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase(), W - M, 30, { align: "right" });
+  doc.setTextColor(...DOURADO); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+  doc.text("LAUDO ECONÔMICO-FINANCEIRO", M, 95);
+  doc.setFillColor(...DOURADO); doc.rect(M, 99, 24, 1.2, "F");
+  doc.setTextColor(255, 255, 255); doc.setFontSize(30);
+  doc.text("Análise e avaliação", M, 115); doc.text("da empresa", M, 128);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(16);
+  const nomeLs = linhas(nome, CW, 16); doc.setFontSize(16); doc.text(nomeLs, M, 146);
+  doc.setFontSize(10.5); doc.setTextColor(200, 208, 230);
+  const info = [empresa?.setor, `Exercício de referência ${l.ano}`, dados.anos.length > 1 ? `Período ${dados.anos[0]}–${dados.anos[dados.anos.length - 1]}` : ""].filter((t) => t?.trim()).join("   ·   ");
+  doc.text(info, M, 146 + nomeLs.length * 7 + 4);
+  // Conteúdo
+  y = 208;
+  doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("CONTEÚDO", M, y); y += 7;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+  ORDEM_SECOES.filter((o) => sec[o.chave] && (o.chave !== "diagnostico" || op.diagnostico)).forEach((o, i) => {
+    doc.setTextColor(...DOURADO); doc.setFont("helvetica", "bold"); doc.text(String(i + 1).padStart(2, "0"), M, y);
+    doc.setTextColor(...NAVY); doc.setFont("helvetica", "normal"); doc.text(o.titulo, M + 10, y); y += 6.5;
+  });
+  if (op.observacoes?.trim()) { y += 2; doc.setTextColor(...CINZA); doc.setFontSize(9); const ls = linhas(op.observacoes, CW, 9).slice(0, 4); doc.text(ls, M, y); }
+  // Responsável no rodapé da capa
+  doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.3); doc.line(M, H - 30, W - M, H - 30);
+  doc.setFontSize(9.5); doc.setTextColor(...NAVY);
+  const respCapa = [op.responsavel?.trim(), mk.cargo?.trim()].filter(Boolean).join(" · ");
+  doc.setFont("helvetica", "bold"); doc.text(respCapa || "Documento gerado pelo SAGA", M, H - 22);
+  doc.setFont("helvetica", "normal"); doc.setTextColor(...CINZA);
+  if (contato) doc.text(contato, M, H - 16.5);
+  doc.text("Documento confidencial", W - M, H - 22, { align: "right" });
+
+  if (sec.tres) {
+    nova();
+    doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(18);
+    doc.text("Três demonstrações, uma história", M, y + 4); y += 10;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...CINZA);
+    doc.text(`Resultado, estrutura e caixa · exercício ${l.ano}`, M, y); y += 10;
   }
   if (sec.tres) {
   const cw = (CW - 8) / 3;
@@ -130,7 +147,6 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Conclusão", M, y); y += 6;
   doc.setFont("helvetica", "normal");
   l.conclusao.forEach((t) => { const ls = linhas(`• ${t}`, CW, 10); doc.text(ls, M, y); y += ls.length * 5 + 1.5; });
-  if (op.observacoes?.trim()) { y += 4; doc.setTextColor(...CINZA); const ls = linhas(`Observações: ${op.observacoes}`, CW, 9); doc.text(ls, M, y); y += ls.length * 4.5; }
   }
 
   // Capítulos
@@ -226,7 +242,7 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
 
   const total = doc.getNumberOfPages();
   const agora = new Date().toLocaleString("pt-BR");
-  for (let p = 1; p <= total; p++) {
+  for (let p = 2; p <= total; p++) {
     doc.setPage(p); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.setFont("helvetica", "normal");
     doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.2); doc.line(M, H - 15, W - M, H - 15);
     const temLogo = !!mk.logo;
