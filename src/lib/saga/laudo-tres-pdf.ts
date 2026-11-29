@@ -25,7 +25,7 @@ export interface MarcaLaudo {
   telefone?: string;
 }
 
-export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo }
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo; apenasGerar?: boolean }
 
 const STATUS_DIAG: Record<ResumoDiagnostico["grupos"][number]["cards"][number]["status"], Sinal> = { bom: "bom", atencao: "atencao", ruim: "critico", neutro: "info" };
 const latin1 = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/→/g, "->");
@@ -38,7 +38,7 @@ const COR: Record<Sinal, [number, number, number]> = { bom: [34, 150, 90], atenc
 const ROTULO: Record<Sinal, string> = { bom: "Saudável", atencao: "Atenção", critico: "Crítico", info: "Informativo" };
 
 /** PDF A4 do laudo: só lê montarLaudoTres, nunca recalcula. */
-export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | null, op: OpcoesLaudoTres) {
+export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | null, op: OpcoesLaudoTres): Blob | undefined {
   const moeda = empresa?.moeda ?? "R$";
   const l = montarLaudoTres(dados, moeda);
   const nome = empresa?.nome || dados.empresaPlanilha || "Empresa analisada";
@@ -195,5 +195,7 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     if (rodapeResp) doc.text(rodapeResp, xT, H - 6.5);
     doc.text(`Página ${p} de ${total}`, W - M, H - 10, { align: "right" });
   }
+  if (op.apenasGerar) return doc.output("blob");
   doc.save(`${op.nomeArquivo || "Laudo_Tres_Demonstracoes"}.pdf`);
+  return undefined;
 }

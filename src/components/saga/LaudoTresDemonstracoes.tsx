@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { DadosImportados, Empresa } from "@/lib/saga/types";
 import { montarLaudoTres, type Sinal } from "@/lib/saga/laudo-tres";
+import { PreviaPdfPaginada } from "./PreviaPdfPaginada";
 import { gerarLaudoTresPdf, type MarcaLaudo, type ResumoDiagnostico } from "@/lib/saga/laudo-tres-pdf";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 
@@ -37,6 +38,7 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
   const [marca, setMarca] = usePersistedState<MarcaLaudo>("saga.laudo3.marca", {});
   const [erroLogo, setErroLogo] = useState<string | null>(null);
   const [obs, setObs] = useState("");
+  const [previa, setPrevia] = useState<Blob | null>(null);
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
@@ -95,13 +97,13 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
         <ul className="list-disc space-y-1 pl-5 text-sm">{laudo.conclusao.map((t) => <li key={t}>{t}</li>)}</ul>
       </CardContent></Card>
 
-      <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent>
+      <Dialog open={aberto} onOpenChange={(v) => { setAberto(v); if (!v) setPrevia(null); }}>
+        <DialogContent className={previa ? "max-w-4xl" : undefined}>
           <DialogHeader>
             <DialogTitle>Laudo — Três demonstrações</DialogTitle>
             <DialogDescription>Relatório A4 com capa, os três capítulos, a conclusão e, ao final, o resumo dos indicadores do Diagnóstico.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
+          {previa ? <PreviaPdfPaginada blob={previa} /> : <div className="space-y-3">
             <div><Label htmlFor="l3-arq">Nome do arquivo</Label><Input id="l3-arq" value={arquivo} onChange={(e) => setArquivo(e.target.value)} /></div>
             <div>
               <Label htmlFor="l3-logo">Logotipo (opcional)</Label>
@@ -123,9 +125,12 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
               <div><Label htmlFor="l3-tel">Telefone</Label><Input id="l3-tel" value={marca.telefone ?? ""} onChange={(e) => setMarca((m) => ({ ...m, telefone: e.target.value }))} /></div>
             </div>
             <div><Label htmlFor="l3-obs">Observações na capa (opcional)</Label><Textarea id="l3-obs" value={obs} onChange={(e) => setObs(e.target.value)} /></div>
-          </div>
+          </div>}
           <DialogFooter>
-            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca }); setAberto(false); }}>Baixar PDF</Button>
+            {previa
+              ? <Button variant="outline" onClick={() => setPrevia(null)}>Voltar e editar</Button>
+              : <Button variant="outline" onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
+            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
