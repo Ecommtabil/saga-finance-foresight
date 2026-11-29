@@ -14,6 +14,230 @@ export type Database = {
   }
   public: {
     Tables: {
+      mini_clientes: {
+        Row: {
+          aliquota_simples_padrao: number
+          created_at: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        Insert: {
+          aliquota_simples_padrao?: number
+          created_at?: string
+          id?: string
+          nome: string
+          user_id?: string
+        }
+        Update: {
+          aliquota_simples_padrao?: number
+          created_at?: string
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mini_despesas_fixas: {
+        Row: {
+          cliente_id: string
+          empresa_id: string | null
+          id: string
+          mes: string
+          nome: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          cliente_id: string
+          empresa_id?: string | null
+          id?: string
+          mes: string
+          nome: string
+          user_id?: string
+          valor?: number
+        }
+        Update: {
+          cliente_id?: string
+          empresa_id?: string | null
+          id?: string
+          mes?: string
+          nome?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mini_despesas_fixas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "mini_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mini_despesas_fixas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "mini_empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mini_empresas: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          id?: string
+          nome: string
+          user_id?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mini_empresas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "mini_clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mini_parametros: {
+        Row: {
+          aliquota_simples_pct: number
+          cliente_id: string
+          empresa_id: string | null
+          id: string
+          mes: string
+          user_id: string
+        }
+        Insert: {
+          aliquota_simples_pct: number
+          cliente_id: string
+          empresa_id?: string | null
+          id?: string
+          mes: string
+          user_id?: string
+        }
+        Update: {
+          aliquota_simples_pct?: number
+          cliente_id?: string
+          empresa_id?: string | null
+          id?: string
+          mes?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mini_parametros_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "mini_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mini_parametros_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "mini_empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mini_vendas: {
+        Row: {
+          cancelamentos: number
+          cliente_id: string
+          comissao_afiliado: number
+          cupom: number
+          custo: number | null
+          empresa_id: string
+          fornecedor: string | null
+          frete_entrega_direta: number
+          id: string
+          marketplace: string
+          mes: string
+          nome_produto: string
+          receita: number
+          receita_envio: number
+          sku: string
+          tarifa_envio: number
+          tarifa_venda: number
+          unidades: number
+          user_id: string
+        }
+        Insert: {
+          cancelamentos?: number
+          cliente_id: string
+          comissao_afiliado?: number
+          cupom?: number
+          custo?: number | null
+          empresa_id: string
+          fornecedor?: string | null
+          frete_entrega_direta?: number
+          id?: string
+          marketplace?: string
+          mes: string
+          nome_produto?: string
+          receita?: number
+          receita_envio?: number
+          sku?: string
+          tarifa_envio?: number
+          tarifa_venda?: number
+          unidades?: number
+          user_id?: string
+        }
+        Update: {
+          cancelamentos?: number
+          cliente_id?: string
+          comissao_afiliado?: number
+          cupom?: number
+          custo?: number | null
+          empresa_id?: string
+          fornecedor?: string | null
+          frete_entrega_direta?: number
+          id?: string
+          marketplace?: string
+          mes?: string
+          nome_produto?: string
+          receita?: number
+          receita_envio?: number
+          sku?: string
+          tarifa_envio?: number
+          tarifa_venda?: number
+          unidades?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mini_vendas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "mini_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mini_vendas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "mini_empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projetos: {
         Row: {
           created_at: string

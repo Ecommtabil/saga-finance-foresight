@@ -8,6 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
+    const r = s["redirect"];
+    return typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? { redirect: r } : {};
+  },
   head: () => ({
     meta: [
       { title: "Entrar — SAGA" },
@@ -23,6 +27,8 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { redirect: destino } = Route.useSearch();
+  const irPara = () => navigate({ to: destino ?? "/projetos" });
   const [modo, setModo] = useState<"entrar" | "cadastrar">("entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -37,15 +43,15 @@ function AuthPage() {
       if (modo === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
-        navigate({ to: "/projetos" });
+        irPara();
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,
           password: senha,
-          options: { emailRedirectTo: `${window.location.origin}/projetos` },
+          options: { emailRedirectTo: `${window.location.origin}/auth${destino ? `?redirect=${encodeURIComponent(destino)}` : ""}` },
         });
         if (error) throw error;
-        if (data.session) navigate({ to: "/projetos" });
+        if (data.session) irPara();
         else setMsg("Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.");
       }
     } catch (err) {
@@ -56,10 +62,11 @@ function AuthPage() {
   };
 
   const google = async () => {
+    if (destino) sessionStorage.setItem("saga.auth.destino", destino);
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (r.error) return setMsg("Não foi possível entrar com Google.");
     if (r.redirected) return;
-    navigate({ to: "/projetos" });
+    irPara();
   };
 
   return (

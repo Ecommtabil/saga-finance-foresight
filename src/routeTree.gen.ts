@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BalancoRouteImport } from './routes/balanco'
 import { Route as CalculadorasRouteImport } from './routes/calculadoras'
@@ -72,6 +73,8 @@ import { Route as ViabilidadeDebugRouteImport } from './routes/viabilidade.debug
 import { Route as ViabilidadeEquipeTerceirizarRouteImport } from './routes/viabilidade.equipe-terceirizar'
 import { Route as ViabilidadeMaquinaLeasingRouteImport } from './routes/viabilidade.maquina-leasing'
 import { Route as ViabilidadeNovaLinhaRouteImport } from './routes/viabilidade.nova-linha'
+import { Route as AuthenticatedSagaMiniIndexRouteImport } from './routes/_authenticated/saga-mini.index'
+import { Route as AuthenticatedSagaMiniClienteIdRouteImport } from './routes/_authenticated/saga-mini.$clienteId'
 import { Route as CalculadorasSimplesNacionalIndexRouteImport } from './routes/calculadoras.simples-nacional.index'
 import { Route as CalculadorasSimplesNacionalEmpresaIdRouteImport } from './routes/calculadoras.simples-nacional.$empresaId'
 import { Route as ModelagemFinanceira2DashboardModeloIdRouteImport } from './routes/modelagem-financeira-2.dashboard.$modeloId'
@@ -84,6 +87,10 @@ import { Route as ModelagemFinanceira2RelatoriosFluxoModeloIdRouteImport } from 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -415,6 +422,18 @@ const ViabilidadeNovaLinhaRoute = ViabilidadeNovaLinhaRouteImport.update({
   path: '/nova-linha',
   getParentRoute: () => ViabilidadeRoute,
 } as any)
+const AuthenticatedSagaMiniIndexRoute =
+  AuthenticatedSagaMiniIndexRouteImport.update({
+    id: '/saga-mini/',
+    path: '/saga-mini/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSagaMiniClienteIdRoute =
+  AuthenticatedSagaMiniClienteIdRouteImport.update({
+    id: '/saga-mini/$clienteId',
+    path: '/saga-mini/$clienteId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const CalculadorasSimplesNacionalIndexRoute =
   CalculadorasSimplesNacionalIndexRouteImport.update({
     id: '/simples-nacional/',
@@ -528,10 +547,12 @@ export interface FileRoutesByFullPath {
   '/orcamento/': typeof OrcamentoIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/viabilidade/': typeof ViabilidadeIndexRoute
+  '/saga-mini/$clienteId': typeof AuthenticatedSagaMiniClienteIdRoute
   '/calculadoras/simples-nacional/$empresaId': typeof CalculadorasSimplesNacionalEmpresaIdRoute
   '/modelagem-financeira-2/dashboard/$modeloId': typeof ModelagemFinanceira2DashboardModeloIdRoute
   '/modelagem-financeira-2/indicadores/$modeloId': typeof ModelagemFinanceira2IndicadoresModeloIdRoute
   '/modelagem-financeira-2/projecao/$modeloId': typeof ModelagemFinanceira2ProjecaoModeloIdRoute
+  '/saga-mini/': typeof AuthenticatedSagaMiniIndexRoute
   '/calculadoras/simples-nacional/': typeof CalculadorasSimplesNacionalIndexRoute
   '/modelagem-financeira-2/relatorios/balanco/$modeloId': typeof ModelagemFinanceira2RelatoriosBalancoModeloIdRoute
   '/modelagem-financeira-2/relatorios/dre/$modeloId': typeof ModelagemFinanceira2RelatoriosDreModeloIdRoute
@@ -595,10 +616,12 @@ export interface FileRoutesByTo {
   '/orcamento': typeof OrcamentoIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/viabilidade': typeof ViabilidadeIndexRoute
+  '/saga-mini/$clienteId': typeof AuthenticatedSagaMiniClienteIdRoute
   '/calculadoras/simples-nacional/$empresaId': typeof CalculadorasSimplesNacionalEmpresaIdRoute
   '/modelagem-financeira-2/dashboard/$modeloId': typeof ModelagemFinanceira2DashboardModeloIdRoute
   '/modelagem-financeira-2/indicadores/$modeloId': typeof ModelagemFinanceira2IndicadoresModeloIdRoute
   '/modelagem-financeira-2/projecao/$modeloId': typeof ModelagemFinanceira2ProjecaoModeloIdRoute
+  '/saga-mini': typeof AuthenticatedSagaMiniIndexRoute
   '/calculadoras/simples-nacional': typeof CalculadorasSimplesNacionalIndexRoute
   '/modelagem-financeira-2/relatorios/balanco/$modeloId': typeof ModelagemFinanceira2RelatoriosBalancoModeloIdRoute
   '/modelagem-financeira-2/relatorios/dre/$modeloId': typeof ModelagemFinanceira2RelatoriosDreModeloIdRoute
@@ -607,6 +630,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/balanco': typeof BalancoRoute
   '/calculadoras': typeof CalculadorasRouteWithChildren
@@ -669,10 +693,12 @@ export interface FileRoutesById {
   '/orcamento/': typeof OrcamentoIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/viabilidade/': typeof ViabilidadeIndexRoute
+  '/_authenticated/saga-mini/$clienteId': typeof AuthenticatedSagaMiniClienteIdRoute
   '/calculadoras/simples-nacional/$empresaId': typeof CalculadorasSimplesNacionalEmpresaIdRoute
   '/modelagem-financeira-2/dashboard/$modeloId': typeof ModelagemFinanceira2DashboardModeloIdRoute
   '/modelagem-financeira-2/indicadores/$modeloId': typeof ModelagemFinanceira2IndicadoresModeloIdRoute
   '/modelagem-financeira-2/projecao/$modeloId': typeof ModelagemFinanceira2ProjecaoModeloIdRoute
+  '/_authenticated/saga-mini/': typeof AuthenticatedSagaMiniIndexRoute
   '/calculadoras/simples-nacional/': typeof CalculadorasSimplesNacionalIndexRoute
   '/modelagem-financeira-2/relatorios/balanco/$modeloId': typeof ModelagemFinanceira2RelatoriosBalancoModeloIdRoute
   '/modelagem-financeira-2/relatorios/dre/$modeloId': typeof ModelagemFinanceira2RelatoriosDreModeloIdRoute
@@ -744,10 +770,12 @@ export interface FileRouteTypes {
     | '/orcamento/'
     | '/planejamento/'
     | '/viabilidade/'
+    | '/saga-mini/$clienteId'
     | '/calculadoras/simples-nacional/$empresaId'
     | '/modelagem-financeira-2/dashboard/$modeloId'
     | '/modelagem-financeira-2/indicadores/$modeloId'
     | '/modelagem-financeira-2/projecao/$modeloId'
+    | '/saga-mini/'
     | '/calculadoras/simples-nacional/'
     | '/modelagem-financeira-2/relatorios/balanco/$modeloId'
     | '/modelagem-financeira-2/relatorios/dre/$modeloId'
@@ -811,10 +839,12 @@ export interface FileRouteTypes {
     | '/orcamento'
     | '/planejamento'
     | '/viabilidade'
+    | '/saga-mini/$clienteId'
     | '/calculadoras/simples-nacional/$empresaId'
     | '/modelagem-financeira-2/dashboard/$modeloId'
     | '/modelagem-financeira-2/indicadores/$modeloId'
     | '/modelagem-financeira-2/projecao/$modeloId'
+    | '/saga-mini'
     | '/calculadoras/simples-nacional'
     | '/modelagem-financeira-2/relatorios/balanco/$modeloId'
     | '/modelagem-financeira-2/relatorios/dre/$modeloId'
@@ -822,6 +852,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/auth'
     | '/balanco'
     | '/calculadoras'
@@ -884,10 +915,12 @@ export interface FileRouteTypes {
     | '/orcamento/'
     | '/planejamento/'
     | '/viabilidade/'
+    | '/_authenticated/saga-mini/$clienteId'
     | '/calculadoras/simples-nacional/$empresaId'
     | '/modelagem-financeira-2/dashboard/$modeloId'
     | '/modelagem-financeira-2/indicadores/$modeloId'
     | '/modelagem-financeira-2/projecao/$modeloId'
+    | '/_authenticated/saga-mini/'
     | '/calculadoras/simples-nacional/'
     | '/modelagem-financeira-2/relatorios/balanco/$modeloId'
     | '/modelagem-financeira-2/relatorios/dre/$modeloId'
@@ -896,6 +929,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   BalancoRoute: typeof BalancoRoute
   CalculadorasRoute: typeof CalculadorasRouteWithChildren
@@ -933,6 +967,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1369,6 +1410,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ViabilidadeNovaLinhaRouteImport
       parentRoute: typeof ViabilidadeRoute
     }
+    '/_authenticated/saga-mini/': {
+      id: '/_authenticated/saga-mini/'
+      path: '/saga-mini'
+      fullPath: '/saga-mini/'
+      preLoaderRoute: typeof AuthenticatedSagaMiniIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/saga-mini/$clienteId': {
+      id: '/_authenticated/saga-mini/$clienteId'
+      path: '/saga-mini/$clienteId'
+      fullPath: '/saga-mini/$clienteId'
+      preLoaderRoute: typeof AuthenticatedSagaMiniClienteIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/calculadoras/simples-nacional/': {
       id: '/calculadoras/simples-nacional/'
       path: '/simples-nacional'
@@ -1427,6 +1482,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedSagaMiniClienteIdRoute: typeof AuthenticatedSagaMiniClienteIdRoute
+  AuthenticatedSagaMiniIndexRoute: typeof AuthenticatedSagaMiniIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedSagaMiniClienteIdRoute: AuthenticatedSagaMiniClienteIdRoute,
+  AuthenticatedSagaMiniIndexRoute: AuthenticatedSagaMiniIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface CalculadorasRouteChildren {
   CalculadorasIndexRoute: typeof CalculadorasIndexRoute
@@ -1583,6 +1651,7 @@ const ViabilidadeRouteWithChildren = ViabilidadeRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   BalancoRoute: BalancoRoute,
   CalculadorasRoute: CalculadorasRouteWithChildren,

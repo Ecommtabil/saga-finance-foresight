@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -136,6 +137,17 @@ function RootComponent() {
   const isolado = isSimpl || isOrcamento;
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
+  const router = useRouter();
+  useEffect(() => {
+    // Volta à página pedida depois do login com Google (ex.: Saga Mini).
+    const { data } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento !== "SIGNED_IN" && evento !== "SIGNED_OUT" && evento !== "USER_UPDATED") return;
+      router.invalidate();
+      const destino = sessionStorage.getItem("saga.auth.destino");
+      if (evento === "SIGNED_IN" && destino) { sessionStorage.removeItem("saga.auth.destino"); router.navigate({ to: destino }); }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router]);
   // Tela de seleção de projeto: exibida antes do menu principal a cada sessão.
   if (montado && sessionStorage.getItem(CHAVE_SELECAO) !== "1") {
     return (
