@@ -1,6 +1,18 @@
 import type { DadosImportados } from "./types";
 import { margens, indicadoresLiquidez, indicadoresEndividamento, indicadoresRentabilidade, cicloCaixa, calcularWACC, fluxoCaixaIndireto } from "./calculations";
 import { fmtNum, fmtPct, fmtMult } from "./formatters";
+import { montarDreCpc51 } from "./dre-cpc51";
+import { montarLinhasDRE, type VisaoDRE } from "./dre-view";
+
+export type VisaoDreLaudo = VisaoDRE | "cpc51";
+export const VISOES_DRE_LAUDO: { valor: VisaoDreLaudo; titulo: string }[] = [
+  { valor: "gerencial", titulo: "DRE Gerencial" },
+  { valor: "analitico", titulo: "DRE Analítico" },
+  { valor: "cpc51", titulo: "DRE CPC 51 / IFRS 18 (2027)" },
+];
+export function normalizarVisaoDreLaudo(valor: unknown): VisaoDreLaudo {
+  return valor === "analitico" || valor === "cpc51" ? valor : "gerencial";
+}
 
 /** Seções que o usuário escolhe no menu Laudo. "tres" (Três demonstrações) é sempre a primeira. */
 export interface SecoesLaudo { tres: boolean; indicadores: boolean; diagnostico: boolean; premissas: boolean; demonstrativos: boolean }
@@ -13,7 +25,7 @@ export const ORDEM_SECOES: { chave: keyof SecoesLaudo; titulo: string; descricao
   { chave: "demonstrativos", titulo: "Demonstrativos (DRE, Balanço e DFC)", descricao: "As três demonstrações completas, ano a ano." },
 ];
 
-export interface TabelaLaudo { titulo: string; head: string[]; body: string[][]; destaque?: number[] }
+export interface TabelaLaudo { titulo: string; head: string[]; body: string[][]; destaque?: number[]; grupos?: number[]; nota?: string; larguraConta?: number }
 
 const linha = (rotulo: string, vals: number[], f: (n: number) => string) => [rotulo, ...vals.map((v) => (isFinite(v) ? f(v) : "—"))];
 
@@ -52,7 +64,7 @@ export function tabelaPremissas(d: DadosImportados): TabelaLaudo {
   };
 }
 
-export function tabelasDemonstrativos(d: DadosImportados): TabelaLaudo[] {
+export function tabelasDemonstrativos(d: DadosImportados, visaoDre: VisaoDreLaudo = "gerencial"): TabelaLaudo[] {
   const head = ["Conta", ...d.anos.map(String)];
   const n = (v: number) => fmtNum(v);
   const rot = (k: string, padrao: string) => d.rotulos?.[k] || padrao;
@@ -70,6 +82,20 @@ export function tabelasDemonstrativos(d: DadosImportados): TabelaLaudo[] {
     ],
     destaque: [2, 4, 6, 8, 12],
   }];
+  if (visaoDre === "analitico") {
+    const linhas = montarLinhasDRE(d, "analitico");
+    out[0] = { titulo: "DRE Analítico", head, body: linhas.map((l) => linha(`${l.indent ? "    " : ""}${l.label}`, l.values, n)), destaque: linhas.flatMap((l, i) => l.bold ? [i] : []) };
+  } else if (visaoDre === "cpc51") {
+    const linhas = montarDreCpc51(d);
+    out[0] = {
+      titulo: "DRE CPC 51 / IFRS 18 (2027) — prévia de apresentação", head,
+      body: linhas.map((l) => [l.label, ...d.anos.map((_, i) => l.categoria || l.conciliacao ? "" : l.values[i] == null ? "—" : n(l.values[i] ?? NaN))]),
+      destaque: linhas.flatMap((l, i) => l.bold || l.conciliacao ? [i] : []),
+      grupos: linhas.flatMap((l, i) => l.categoria ? [i] : []),
+      larguraConta: 88,
+      nota: "Prévia, não atestado de conformidade. O resultado financeiro agregado não permite separar investimento e financiamento pelo sinal. O EBIT é referência operacional provisória. Tributos e operações continuadas/descontinuadas exigem revisão conforme a atividade da empresa. Travessão significa não segregado, nunca zero; subtotais pendentes não são estimados. Os resultados importados são preservados. EBITDA é uma medida complementar, não um subtotal obrigatório do CPC 51.",
+    };
+  }
   const b = d.balanco;
   if (b) out.push({
     titulo: "Balanço Patrimonial", head,

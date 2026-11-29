@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { SECOES_PADRAO, ORDEM_SECOES, tabelasIndicadores, tabelaPremissas, tabelasDemonstrativos, type SecoesLaudo, type TabelaLaudo } from "./laudo-secoes";
+import { SECOES_PADRAO, ORDEM_SECOES, tabelasIndicadores, tabelaPremissas, tabelasDemonstrativos, type SecoesLaudo, type TabelaLaudo, type VisaoDreLaudo } from "./laudo-secoes";
 import type { DadosImportados, Empresa } from "./types";
 import { fmtNum } from "./formatters";
 import { montarLaudoTres, type Sinal } from "./laudo-tres";
@@ -27,7 +27,7 @@ export interface MarcaLaudo {
   telefone?: string;
 }
 
-export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo; apenasGerar?: boolean; secoes?: SecoesLaudo }
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo; apenasGerar?: boolean; secoes?: SecoesLaudo; visaoDre?: VisaoDreLaudo }
 
 const STATUS_DIAG: Record<ResumoDiagnostico["grupos"][number]["cards"][number]["status"], Sinal> = { bom: "bom", atencao: "atencao", ruim: "critico", neutro: "info" };
 const latin1 = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/→/g, "->");
@@ -63,15 +63,21 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     for (const t of ts) {
       espaco(30);
       doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(t.titulo, M, y); y += 2;
+      if (t.nota) {
+        const ls = linhas(t.nota, CW, 9);
+        espaco(ls.length * 4.5 + 16);
+        y += 5; doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...CINZA); doc.text(ls, M, y); y += ls.length * 4.5 + 3;
+      }
       autoTable(doc, {
         startY: y, head: [t.head], body: t.body, theme: "grid",
         margin: { left: M, right: M, top: 20, bottom: 20 },
         headStyles: { fillColor: NAVY, textColor: 255, fontSize: 8.5, halign: "right" },
         styles: { fontSize: 8.5, cellPadding: 1.6, halign: "right", textColor: [40, 45, 60] },
-        columnStyles: { 0: { halign: "left", cellWidth: t.head.length > 3 ? 58 : 100 } },
+        columnStyles: { 0: { halign: "left", cellWidth: t.larguraConta ?? (t.head.length > 3 ? 58 : 100) } },
         didParseCell: (c) => {
           if (c.section === "head" && c.column.index === 0) c.cell.styles.halign = "left";
           if (c.section === "body" && t.destaque?.includes(c.row.index)) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = [244, 245, 250]; }
+          if (c.section === "body" && t.grupos?.includes(c.row.index)) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = [225, 230, 241]; c.cell.styles.textColor = NAVY; }
         },
       });
       y = ((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY) + 8;
@@ -236,7 +242,7 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   }
 
   if (sec.premissas) { nova(); titulo("PREMISSAS", "Premissas de cálculo", "Índices econômicos e parâmetros usados no custo de capital (WACC) e nas projeções."); tabelas([tabelaPremissas(dados)]); }
-  if (sec.demonstrativos) { nova(); titulo("DEMONSTRATIVOS", "DRE, Balanço e DFC", "Valores importados; a DFC é reconstruída pelo método indireto e conferida com o caixa do Balanço."); tabelas(tabelasDemonstrativos(dados)); }
+  if (sec.demonstrativos) { nova(); titulo("DEMONSTRATIVOS", "DRE, Balanço e DFC", "Valores importados; a DFC é reconstruída pelo método indireto e conferida com o caixa do Balanço."); tabelas(tabelasDemonstrativos(dados, op.visaoDre)); }
 
   if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); doc.setFontSize(8.5); doc.setTextColor(...CINZA); const sub = [mk.cargo, mk.email, mk.telefone].filter((t) => t?.trim()).join(" · "); if (sub) doc.text(sub, M, y + 9.5); }
 

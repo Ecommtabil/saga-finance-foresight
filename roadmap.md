@@ -1,4 +1,6 @@
 # DRE analítico
+- [x] Incluir seleção Gerencial / Analítico / CPC 51 nas demonstrações do laudo, com persistência por projeto.
+- [x] Conferir testes (6 aprovados), seleção após recarga, prévia e PDF A4 de 3 páginas: cinco categorias, ressalva, valores, Balanço/DFC e assinatura preservados.
 - [x] Incluir opção DRE 2027 (CPC 51/IFRS 18), mantendo as visões existentes e sinalizando classificações ausentes.
 - [x] Validar a nova apresentação: 5 testes aprovados; cadastro, importação e alternância conferidos no computador/celular, sem erros.
 - [x] Exibir Despesas Operacionais como grupo e Aluguéis como conta filha, sem linha de total duplicada (3 testes e prévia aprovados).

@@ -61,3 +61,4 @@
 
 ## DRE presentation
 - Keep the CPC 51 preview in a browser-safe presentation adapter, reusing imported results and analytical rows; aggregated financial data cannot establish investment/financing classifications, so missing categories and subtotals stay null rather than inventing compliance or changing the engine.
+- Laudo DRE selection is project-scoped and passed explicitly to preview/download; exported CPC 51 rows reuse the screen adapter, while the default gerencial export remains backward-compatible.
