@@ -22,6 +22,8 @@ export interface MarcaLaudo {
   /** Logotipo em PNG (data URL), já reduzido. */
   logo?: string;
   logoProporcao?: number; // largura ÷ altura
+  logoBranco?: boolean;
+  logoEcommtabil?: boolean;
   cargo?: string;
   email?: string;
   telefone?: string;
@@ -97,7 +99,10 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   const DOURADO: [number, number, number] = [201, 162, 39];
   doc.setFillColor(...NAVY); doc.rect(0, 0, W, 190, "F");
   doc.setFillColor(...DOURADO); doc.rect(0, 190, W, 2.5, "F");
-  if (mk.logo) { doc.setFillColor(255, 255, 255); doc.roundedRect(M, 18, 56, 30, 3, 3, "F"); desenharLogo(M + 4, 21, 24, 48, false); }
+  if (mk.logo) {
+    if (!mk.logoBranco) { doc.setFillColor(255, 255, 255); doc.roundedRect(M, 18, 56, 30, 3, 3, "F"); }
+    desenharLogo(M + 4, 21, 24, 48, false);
+  }
   doc.setTextColor(200, 208, 230); doc.setFont("helvetica", "normal"); doc.setFontSize(10);
   doc.text(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase(), W - M, 30, { align: "right" });
   doc.setTextColor(...DOURADO); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
@@ -250,13 +255,16 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   const agora = new Date().toLocaleString("pt-BR");
   for (let p = 2; p <= total; p++) {
     doc.setPage(p); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.setFont("helvetica", "normal");
-    doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.2); doc.line(M, H - 15, W - M, H - 15);
+    if (mk.logoBranco && mk.logo) {
+      doc.setFillColor(...NAVY); doc.rect(0, H - 16, W, 16, "F"); doc.setTextColor(255, 255, 255);
+    } else { doc.setDrawColor(225, 228, 236); doc.setLineWidth(0.2); doc.line(M, H - 15, W - M, H - 15); }
     const temLogo = !!mk.logo;
     if (temLogo) desenharLogo(M, H - 13.5, 7, 22, false);
     const xT = temLogo ? M + 25 : M;
-    doc.text(`Laudo · ${nome} · gerado em ${agora}`, xT, H - 10);
+    const textoRodape = doc.splitTextToSize(`Laudo · ${nome} · gerado em ${agora}`, W - M - xT - 29) as string[];
+    doc.text(textoRodape[0] ?? "Laudo", xT, H - 10);
     const rodapeResp = [op.responsavel?.trim(), contato].filter(Boolean).join(" · ");
-    if (rodapeResp) doc.text(rodapeResp, xT, H - 6.5);
+    if (rodapeResp) doc.text((doc.splitTextToSize(rodapeResp, W - M - xT) as string[])[0] ?? "", xT, H - 6.5);
     doc.text(`Página ${p} de ${total}`, W - M, H - 10, { align: "right" });
   }
   if (op.apenasGerar) return doc.output("blob");

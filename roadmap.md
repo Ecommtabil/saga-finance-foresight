@@ -1,4 +1,6 @@
 # Logo enviado
+- [x] Aplicar versão branca transparente no laudo, sem camada cinza, mantendo logo do aplicativo.
+- [x] Conferir capa, prévia paginada e rodapés com dados importados; PDF baixado e 7 testes aprovados.
 - [x] Aplicar Imagem2.png na seleção de projetos, barra lateral e favicon, preservando a identidade SAGA.
 - [x] Conferir logo e navegação no computador e no celular; menu expandido/compacto e favicon carregados, sem erros.
 

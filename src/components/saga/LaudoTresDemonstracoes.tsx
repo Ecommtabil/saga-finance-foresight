@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BarChart3, Database, FileText, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { PreviaPdfPaginada } from "./PreviaPdfPaginada";
 import { gerarLaudoTresPdf, type MarcaLaudo, type ResumoDiagnostico } from "@/lib/saga/laudo-tres-pdf";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import type { SecoesLaudo, VisaoDreLaudo } from "@/lib/saga/laudo-secoes";
+import logoBranco from "@/assets/ecommtabil-logo-branco.png.asset.json";
 
 /** Reduz a imagem para no máx. 600px e converte para PNG (jsPDF aceita PNG/JPEG). */
 async function prepararLogo(file: File): Promise<{ logo: string; logoProporcao: number }> {
@@ -23,7 +24,9 @@ async function prepararLogo(file: File): Promise<{ logo: string; logoProporcao: 
     const escala = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(img.naturalWidth * escala)); c.height = Math.max(1, Math.round(img.naturalHeight * escala));
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const contexto = c.getContext("2d");
+    if (!contexto) throw new Error("Não foi possível preparar o logo.");
+    contexto.drawImage(img, 0, 0, c.width, c.height);
     return { logo: c.toDataURL("image/png"), logoProporcao: c.width / c.height };
   } finally { URL.revokeObjectURL(url); }
 }
@@ -41,6 +44,25 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico, secoes, vi
   const [erroLogo, setErroLogo] = useState<string | null>(null);
   const [obs, setObs] = useState("");
   const [previa, setPrevia] = useState<Blob | null>(null);
+  const [logoPadrao, setLogoPadrao] = useState<{ logo: string; logoProporcao: number } | null>(null);
+  const usarLogoPadrao = marca.logoEcommtabil !== false;
+  useEffect(() => {
+    if (!aberto || !usarLogoPadrao || logoPadrao) return;
+    let ativo = true;
+    void (async () => {
+      try {
+        const resposta = await fetch(logoBranco.url);
+        if (!resposta.ok) throw new Error("Falha ao carregar logo.");
+        const logo = await prepararLogo(new File([await resposta.blob()], "logo.png", { type: "image/png" }));
+        if (ativo) { setLogoPadrao(logo); setErroLogo(null); }
+      } catch {
+        if (ativo) setErroLogo("Não foi possível carregar o logo Ecommtabil. Reabra esta janela para tentar novamente.");
+      }
+    })();
+    return () => { ativo = false; };
+  }, [aberto, usarLogoPadrao, logoPadrao]);
+  const marcaPdf: MarcaLaudo = usarLogoPadrao ? { ...marca, ...logoPadrao, logoBranco: true } : marca;
+  const logoCarregando = usarLogoPadrao && !logoPadrao;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
@@ -117,14 +139,15 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico, secoes, vi
             <div>
               <Label htmlFor="l3-logo">Logotipo (opcional)</Label>
               <div className="mt-1 flex items-center gap-3">
-                {marca.logo && <img src={marca.logo} alt="Logotipo" className="h-12 max-w-[120px] rounded border bg-white object-contain p-1" />}
+                {(usarLogoPadrao || marca.logo) && <img src={usarLogoPadrao ? logoBranco.url : marca.logo} alt="Logotipo" className="h-12 max-w-[120px] rounded border bg-sidebar object-contain p-1" />}
                 <Input id="l3-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={async (e) => {
                   const f = e.target.files?.[0]; if (!f) return;
                   setErroLogo(null);
-                  try { const r = await prepararLogo(f); setMarca((m) => ({ ...m, ...r })); } catch { setErroLogo("Não foi possível ler essa imagem. Use PNG ou JPG."); }
+                  try { const r = await prepararLogo(f); setMarca((m) => ({ ...m, ...r, logoEcommtabil: false, logoBranco: false })); } catch { setErroLogo("Não foi possível ler essa imagem. Use PNG ou JPG."); }
                 }} />
-                {marca.logo && <Button type="button" variant="ghost" size="sm" onClick={() => setMarca((m) => ({ ...m, logo: undefined, logoProporcao: undefined }))}>Remover</Button>}
+                {(usarLogoPadrao || marca.logo) && <Button type="button" variant="ghost" size="sm" onClick={() => setMarca(({ logo, logoProporcao, ...m }) => ({ ...m, logoEcommtabil: false, logoBranco: false }))}>Remover</Button>}
               </div>
+              {!usarLogoPadrao && <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setMarca((m) => ({ ...m, logoEcommtabil: true }))}>Usar logo Ecommtabil</Button>}
               {erroLogo && <p className="mt-1 text-xs text-destructive">{erroLogo}</p>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -141,8 +164,8 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico, secoes, vi
                   <Button variant="outline" onClick={() => setPrevia(null)}>Voltar e editar</Button>
                   <Button variant="outline" onClick={() => imprimirPdf(previa)}>Imprimir</Button>
                 </>
-              : <Button variant="outline" onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, secoes, visaoDre, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
-            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, secoes, visaoDre }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
+              : <Button variant="outline" disabled={logoCarregando} onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca: marcaPdf, secoes, visaoDre, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
+            <Button disabled={logoCarregando} onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca: marcaPdf, secoes, visaoDre }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
