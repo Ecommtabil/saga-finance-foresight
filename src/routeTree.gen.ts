@@ -24,6 +24,7 @@ import { Route as FluxoCaixaRouteImport } from './routes/fluxo-caixa'
 import { Route as FluxoReversoRouteImport } from './routes/fluxo-reverso'
 import { Route as IndicadoresRouteImport } from './routes/indicadores'
 import { Route as IndicesRouteImport } from './routes/indices'
+import { Route as LaudoRouteImport } from './routes/laudo'
 import { Route as ModelagemFinanceira2RouteImport } from './routes/modelagem-financeira-2'
 import { Route as ModelagemSimplificadaRouteImport } from './routes/modelagem-simplificada'
 import { Route as ModelagemSimplificada3RouteImport } from './routes/modelagem-simplificada-3'
@@ -156,6 +157,11 @@ const IndicadoresRoute = IndicadoresRouteImport.update({
 const IndicesRoute = IndicesRouteImport.update({
   id: '/indices',
   path: '/indices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaudoRoute = LaudoRouteImport.update({
+  id: '/laudo',
+  path: '/laudo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelagemFinanceira2Route = ModelagemFinanceira2RouteImport.update({
@@ -498,6 +504,7 @@ export interface FileRoutesByFullPath {
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
+  '/laudo': typeof LaudoRoute
   '/modelagem-financeira-2': typeof ModelagemFinanceira2RouteWithChildren
   '/modelagem-simplificada': typeof ModelagemSimplificadaRouteWithChildren
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
@@ -572,6 +579,7 @@ export interface FileRoutesByTo {
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
+  '/laudo': typeof LaudoRoute
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
   '/ncg': typeof NcgRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -644,6 +652,7 @@ export interface FileRoutesById {
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
+  '/laudo': typeof LaudoRoute
   '/modelagem-financeira-2': typeof ModelagemFinanceira2RouteWithChildren
   '/modelagem-simplificada': typeof ModelagemSimplificadaRouteWithChildren
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
@@ -721,6 +730,7 @@ export interface FileRouteTypes {
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
+    | '/laudo'
     | '/modelagem-financeira-2'
     | '/modelagem-simplificada'
     | '/modelagem-simplificada-3'
@@ -795,6 +805,7 @@ export interface FileRouteTypes {
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
+    | '/laudo'
     | '/modelagem-simplificada-3'
     | '/ncg'
     | '/privacidade'
@@ -866,6 +877,7 @@ export interface FileRouteTypes {
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
+    | '/laudo'
     | '/modelagem-financeira-2'
     | '/modelagem-simplificada'
     | '/modelagem-simplificada-3'
@@ -943,6 +955,7 @@ export interface RootRouteChildren {
   FluxoReversoRoute: typeof FluxoReversoRoute
   IndicadoresRoute: typeof IndicadoresRoute
   IndicesRoute: typeof IndicesRoute
+  LaudoRoute: typeof LaudoRoute
   ModelagemFinanceira2Route: typeof ModelagemFinanceira2RouteWithChildren
   ModelagemSimplificadaRoute: typeof ModelagemSimplificadaRouteWithChildren
   ModelagemSimplificada3Route: typeof ModelagemSimplificada3Route
@@ -1065,6 +1078,13 @@ declare module '@tanstack/react-router' {
       path: '/indices'
       fullPath: '/indices'
       preLoaderRoute: typeof IndicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laudo': {
+      id: '/laudo'
+      path: '/laudo'
+      fullPath: '/laudo'
+      preLoaderRoute: typeof LaudoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modelagem-financeira-2': {
@@ -1665,6 +1685,7 @@ const rootRouteChildren: RootRouteChildren = {
   FluxoReversoRoute: FluxoReversoRoute,
   IndicadoresRoute: IndicadoresRoute,
   IndicesRoute: IndicesRoute,
+  LaudoRoute: LaudoRoute,
   ModelagemFinanceira2Route: ModelagemFinanceira2RouteWithChildren,
   ModelagemSimplificadaRoute: ModelagemSimplificadaRouteWithChildren,
   ModelagemSimplificada3Route: ModelagemSimplificada3Route,

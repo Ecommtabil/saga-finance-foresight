@@ -55,3 +55,6 @@
 
 ## Fluxo de caixa (DRE + Balanço)
 - Direct and indirect cash flow both derive from `fluxoCaixaBase` in `src/lib/saga/calculations.ts` (balance-sheet deltas, real capex from Complementos when present, residual ANC line), so both always equal Δcaixa of the Balanço; the screen shows a reconciliation row. Tested in `fluxo-caixa.test.ts`.
+
+## Laudo personalizável
+- The Laudo lives in its own menu `/laudo` (before Valuation); sections are user-selected checkboxes persisted under `saga.laudo.secoes`, with "Três demonstrações" always first. Section tables come from `src/lib/saga/laudo-secoes.ts`; the diagnosis summary comes from `montarDiagnostico` (`diagnostico-montar.ts`), shared with the Diagnóstico screen, and its weights persist under `saga.diagnostico.pesos` so laudo and screen show the same scores.

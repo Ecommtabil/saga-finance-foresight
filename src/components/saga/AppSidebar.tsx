@@ -11,6 +11,7 @@ import {
   Calculator,
   BarChart3,
   Stethoscope,
+  FileSignature,
   ChevronRight,
   LayoutDashboard,
   ArrowDownUp,
@@ -65,6 +66,7 @@ const MODELAGEM: MenuItem[] = [
   },
   { title: "Indicadores", url: "/indicadores", icon: Gauge, apenasCompleta: false },
   { title: "Diagnóstico", url: "/diagnostico", icon: Stethoscope, apenasCompleta: true },
+  { title: "Laudo", url: "/laudo", icon: FileSignature, apenasCompleta: true },
   { title: "Valuation (DCF)", url: "/valuation", icon: Calculator, apenasCompleta: true },
 ];
 

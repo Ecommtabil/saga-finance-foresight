@@ -13,6 +13,7 @@ import { montarLaudoTres, type Sinal } from "@/lib/saga/laudo-tres";
 import { PreviaPdfPaginada } from "./PreviaPdfPaginada";
 import { gerarLaudoTresPdf, type MarcaLaudo, type ResumoDiagnostico } from "@/lib/saga/laudo-tres-pdf";
 import { usePersistedState } from "@/hooks/use-persisted-state";
+import type { SecoesLaudo } from "@/lib/saga/laudo-secoes";
 
 /** Reduz a imagem para no máx. 600px e converte para PNG (jsPDF aceita PNG/JPEG). */
 async function prepararLogo(file: File): Promise<{ logo: string; logoProporcao: number }> {
@@ -31,10 +32,10 @@ const COR: Record<Sinal, string> = { bom: "bg-emerald-600", atencao: "bg-amber-5
 const TXT: Record<Sinal, string> = { bom: "Saudável", atencao: "Atenção", critico: "Crítico", info: "Informativo" };
 const ICONE = { DRE: BarChart3, BP: ShieldCheck, DFC: Database };
 
-export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados: DadosImportados; empresa: Empresa | null; diagnostico?: ResumoDiagnostico }) {
+export function LaudoTresDemonstracoes({ dados, empresa, diagnostico, secoes }: { dados: DadosImportados; empresa: Empresa | null; diagnostico?: ResumoDiagnostico; secoes: SecoesLaudo }) {
   const laudo = useMemo(() => montarLaudoTres(dados, empresa?.moeda ?? "R$"), [dados, empresa?.moeda]);
   const [aberto, setAberto] = useState(false);
-  const [arquivo, setArquivo] = useState(`Laudo_3_Demonstracoes_${(empresa?.nome || "empresa").replace(/\s+/g, "_")}`);
+  const [arquivo, setArquivo] = useState(`Laudo_${(empresa?.nome || "empresa").replace(/\s+/g, "_")}`);
   const [resp, setResp] = usePersistedState<string>("saga.laudo3.responsavel", "");
   const [marca, setMarca] = usePersistedState<MarcaLaudo>("saga.laudo3.marca", {});
   const [erroLogo, setErroLogo] = useState<string | null>(null);
@@ -44,11 +45,12 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold tracking-tight">Três demonstrações, uma história</h2>
-          <p className="text-sm text-muted-foreground">Resultado, estrutura e caixa · exercício {laudo.ano}</p>
+          <h2 className="text-xl font-semibold tracking-tight">{secoes.tres ? "Três demonstrações, uma história" : "Prévia do conteúdo"}</h2>
+          <p className="text-sm text-muted-foreground">{secoes.tres ? `Resultado, estrutura e caixa · exercício ${laudo.ano}` : "As seções marcadas acima entram no PDF."}</p>
         </div>
-        <Button onClick={() => setAberto(true)}><FileText className="mr-2 h-4 w-4" />Gerar laudo em PDF</Button>
+        <Button onClick={() => setAberto(true)} disabled={!Object.values(secoes).some(Boolean)}><FileText className="mr-2 h-4 w-4" />Gerar laudo em PDF</Button>
       </div>
+      {secoes.tres && <>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {laudo.capitulos.map((c) => {
@@ -102,12 +104,13 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
         <h3 className="font-semibold">Conclusão</h3>
         <ul className="list-disc space-y-1 pl-5 text-sm">{laudo.conclusao.map((t) => <li key={t}>{t}</li>)}</ul>
       </CardContent></Card>
+      </>}
 
       <Dialog open={aberto} onOpenChange={(v) => { setAberto(v); if (!v) setPrevia(null); }}>
         <DialogContent className={previa ? "max-w-4xl" : undefined}>
           <DialogHeader>
-            <DialogTitle>Laudo — Três demonstrações</DialogTitle>
-            <DialogDescription>Relatório A4 com capa, os três capítulos, a conclusão e, ao final, o resumo dos indicadores do Diagnóstico.</DialogDescription>
+            <DialogTitle>Laudo personalizado</DialogTitle>
+            <DialogDescription>Relatório A4 com capa e as seções marcadas, na ordem do menu Laudo.</DialogDescription>
           </DialogHeader>
           {previa ? <PreviaPdfPaginada blob={previa} /> : <div className="space-y-3">
             <div><Label htmlFor="l3-arq">Nome do arquivo</Label><Input id="l3-arq" value={arquivo} onChange={(e) => setArquivo(e.target.value)} /></div>
@@ -138,8 +141,8 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
                   <Button variant="outline" onClick={() => setPrevia(null)}>Voltar e editar</Button>
                   <Button variant="outline" onClick={() => imprimirPdf(previa)}>Imprimir</Button>
                 </>
-              : <Button variant="outline" onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
-            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
+              : <Button variant="outline" onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, secoes, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
+            <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, secoes }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,6 @@
 import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { SECOES_PADRAO, ORDEM_SECOES, tabelasIndicadores, tabelaPremissas, tabelasDemonstrativos, type SecoesLaudo, type TabelaLaudo } from "./laudo-secoes";
 import type { DadosImportados, Empresa } from "./types";
 import { fmtNum } from "./formatters";
 import { montarLaudoTres, type Sinal } from "./laudo-tres";
@@ -25,7 +27,7 @@ export interface MarcaLaudo {
   telefone?: string;
 }
 
-export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo; apenasGerar?: boolean }
+export interface OpcoesLaudoTres { nomeArquivo: string; responsavel?: string; observacoes?: string; diagnostico?: ResumoDiagnostico; marca?: MarcaLaudo; apenasGerar?: boolean; secoes?: SecoesLaudo }
 
 const STATUS_DIAG: Record<ResumoDiagnostico["grupos"][number]["cards"][number]["status"], Sinal> = { bom: "bom", atencao: "atencao", ruim: "critico", neutro: "info" };
 const latin1 = (t: string) => t.replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/→/g, "->");
@@ -48,6 +50,33 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   const nova = () => { doc.addPage(); y = 20; };
   const espaco = (h: number) => { if (y + h > H - 18) nova(); };
   const linhas = (t: string, w: number, size: number) => { doc.setFontSize(size); return doc.splitTextToSize(t, w) as string[]; };
+  const sec = op.secoes ?? { ...SECOES_PADRAO, diagnostico: !!op.diagnostico };
+  const titulo = (selo: string, texto: string, sub?: string) => {
+    const w = Math.max(26, doc.getTextWidth(selo) * 1.3 + 10);
+    doc.setFillColor(...NAVY); doc.roundedRect(M, y, w, 10, 5, 5, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(selo, M + w / 2, y + 7, { align: "center" });
+    doc.setTextColor(...NAVY); doc.setFontSize(16); doc.text(texto, M + w + 5, y + 7.5);
+    y += 15;
+    if (sub) { doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...CINZA); const ls = linhas(sub, CW, 10); doc.text(ls, M, y); y += ls.length * 5 + 3; }
+  };
+  const tabelas = (ts: TabelaLaudo[]) => {
+    for (const t of ts) {
+      espaco(30);
+      doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(t.titulo, M, y); y += 2;
+      autoTable(doc, {
+        startY: y, head: [t.head], body: t.body, theme: "grid",
+        margin: { left: M, right: M, top: 20, bottom: 20 },
+        headStyles: { fillColor: NAVY, textColor: 255, fontSize: 8.5, halign: "right" },
+        styles: { fontSize: 8.5, cellPadding: 1.6, halign: "right", textColor: [40, 45, 60] },
+        columnStyles: { 0: { halign: "left", cellWidth: t.head.length > 3 ? 58 : 100 } },
+        didParseCell: (c) => {
+          if (c.section === "head" && c.column.index === 0) c.cell.styles.halign = "left";
+          if (c.section === "body" && t.destaque?.includes(c.row.index)) { c.cell.styles.fontStyle = "bold"; c.cell.styles.fillColor = [244, 245, 250]; }
+        },
+      });
+      y = ((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY) + 8;
+    }
+  };
 
   // Capa
   doc.setFillColor(...NAVY); doc.rect(0, 0, W, 95, "F");
@@ -77,6 +106,13 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   }
   doc.setFontSize(10); doc.text(`Exercício de referência: ${l.ano}`, M, 80);
   y = 110;
+  if (!sec.tres) {
+    doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Conteúdo deste laudo", M, y); y += 8;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+    ORDEM_SECOES.filter((o) => sec[o.chave] && (o.chave !== "diagnostico" || op.diagnostico)).forEach((o, i) => { doc.text(`${i + 1}. ${o.titulo}`, M, y); y += 6; });
+    if (op.observacoes?.trim()) { y += 4; doc.setTextColor(...CINZA); const ls = linhas(`Observações: ${op.observacoes}`, CW, 9); doc.text(ls, M, y); y += ls.length * 4.5; }
+  }
+  if (sec.tres) {
   const cw = (CW - 8) / 3;
   l.capitulos.forEach((c, i) => {
     const x = M + i * (cw + 4);
@@ -95,8 +131,10 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
   doc.setFont("helvetica", "normal");
   l.conclusao.forEach((t) => { const ls = linhas(`• ${t}`, CW, 10); doc.text(ls, M, y); y += ls.length * 5 + 1.5; });
   if (op.observacoes?.trim()) { y += 4; doc.setTextColor(...CINZA); const ls = linhas(`Observações: ${op.observacoes}`, CW, 9); doc.text(ls, M, y); y += ls.length * 4.5; }
+  }
 
   // Capítulos
+  if (sec.tres)
   for (const c of l.capitulos) {
     nova();
     doc.setFillColor(...TEAL); doc.roundedRect(M, y, 26, 10, 5, 5, "F");
@@ -131,12 +169,13 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
       });
     }
   }
-  // Apêndice: diagnóstico dos indicadores (só lê as notas já calculadas na tela)
-  const dg = op.diagnostico;
+  if (sec.indicadores) { nova(); titulo("INDICADORES", "Indicadores financeiros", "Evolução ano a ano das margens, da rentabilidade, da liquidez, do endividamento e dos prazos."); tabelas(tabelasIndicadores(dados)); }
+  // Diagnóstico dos indicadores (só lê as notas já calculadas, iguais às da tela)
+  const dg = sec.diagnostico ? op.diagnostico : undefined;
   if (dg) {
     nova();
     doc.setFillColor(...NAVY); doc.roundedRect(M, y, 40, 10, 5, 5, "F");
-    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("INDICADORES", M + 20, y + 7, { align: "center" });
+    doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("DIAGNÓSTICO", M + 20, y + 7, { align: "center" });
     doc.setTextColor(...NAVY); doc.setFontSize(16); doc.text("Diagnóstico dos indicadores", M + 45, y + 7.5);
     y += 15; doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...CINZA);
     doc.text(`Resumo do exercício ${dg.ano}: cada indicador recebe uma nota de 0 a 100.`, M, y); y += 8;
@@ -180,6 +219,9 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     }
   }
 
+  if (sec.premissas) { nova(); titulo("PREMISSAS", "Premissas de cálculo", "Índices econômicos e parâmetros usados no custo de capital (WACC) e nas projeções."); tabelas([tabelaPremissas(dados)]); }
+  if (sec.demonstrativos) { nova(); titulo("DEMONSTRATIVOS", "DRE, Balanço e DFC", "Valores importados; a DFC é reconstruída pelo método indireto e conferida com o caixa do Balanço."); tabelas(tabelasDemonstrativos(dados)); }
+
   if (op.responsavel?.trim()) { espaco(25); y += 14; doc.setDrawColor(...NAVY); doc.line(M, y, M + 70, y); doc.setTextColor(...NAVY); doc.setFontSize(10); doc.text(op.responsavel, M, y + 5); doc.setFontSize(8.5); doc.setTextColor(...CINZA); const sub = [mk.cargo, mk.email, mk.telefone].filter((t) => t?.trim()).join(" · "); if (sub) doc.text(sub, M, y + 9.5); }
 
   const total = doc.getNumberOfPages();
@@ -190,7 +232,7 @@ export function gerarLaudoTresPdf(dados: DadosImportados, empresa: Empresa | nul
     const temLogo = !!mk.logo;
     if (temLogo) desenharLogo(M, H - 13.5, 7, 22, false);
     const xT = temLogo ? M + 25 : M;
-    doc.text(`Laudo Três Demonstrações · ${nome} · gerado em ${agora}`, xT, H - 10);
+    doc.text(`Laudo · ${nome} · gerado em ${agora}`, xT, H - 10);
     const rodapeResp = [op.responsavel?.trim(), contato].filter(Boolean).join(" · ");
     if (rodapeResp) doc.text(rodapeResp, xT, H - 6.5);
     doc.text(`Página ${p} de ${total}`, W - M, H - 10, { align: "right" });
