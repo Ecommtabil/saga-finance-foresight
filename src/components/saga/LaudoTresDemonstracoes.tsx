@@ -128,7 +128,10 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
           </div>}
           <DialogFooter>
             {previa
-              ? <Button variant="outline" onClick={() => setPrevia(null)}>Voltar e editar</Button>
+              ? <>
+                  <Button variant="outline" onClick={() => setPrevia(null)}>Voltar e editar</Button>
+                  <Button variant="outline" onClick={() => imprimirPdf(previa)}>Imprimir</Button>
+                </>
               : <Button variant="outline" onClick={() => setPrevia(gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca, apenasGerar: true }) ?? null)}>Pré-visualizar</Button>}
             <Button onClick={() => { gerarLaudoTresPdf(dados, empresa, { nomeArquivo: arquivo, responsavel: resp, observacoes: obs, diagnostico, marca }); setAberto(false); setPrevia(null); }}>Baixar PDF</Button>
           </DialogFooter>
@@ -136,4 +139,18 @@ export function LaudoTresDemonstracoes({ dados, empresa, diagnostico }: { dados:
       </Dialog>
     </div>
   );
+}
+
+/** Imprime o próprio PDF (mesma paginação, rodapés e assinatura) via iframe oculto. */
+function imprimirPdf(blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const f = document.createElement("iframe");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  f.src = url;
+  f.onload = () => {
+    try { f.contentWindow?.focus(); f.contentWindow?.print(); }
+    catch { window.open(url, "_blank"); }
+  };
+  document.body.appendChild(f);
+  setTimeout(() => { f.remove(); URL.revokeObjectURL(url); }, 120_000);
 }
