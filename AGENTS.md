@@ -44,3 +44,7 @@
 ## Diagnostic scoring
 - Keep deterministic logistic diagnostic scoring and aggregation in the pure `src/lib/saga/diagnostico-score.ts` module, anchored at the configured warning/healthy thresholds; cards, ranking and group scores consume the same unrounded evaluation to avoid premature saturation and divergent scores.
 - Keep editable indicator thresholds and direction metadata in the browser-safe `diagnostico-referencias` module, validate before applying, and persist them under a project-scoped `saga.*` key; scoring, status, interpretation and exported references must all consume the same saved thresholds to prevent contradictory diagnoses.
+
+## Saga Mini
+- Marketplace DRE math lives only in the pure `src/lib/mini/engine.ts` (tested): cancelled lines zero everything, fees normalized positive, Simples per line (company→month→client default), fixed costs never split by channel. Screens, simulators and the PPTX (`src/lib/mini/pptx.ts`) all read from it.
+- Saga Mini data is in Lovable Cloud tables `mini_*` (per-user RLS) behind the `_authenticated` gate at `/saga-mini`; imports replace only the months present in the file.
