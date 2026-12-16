@@ -58,30 +58,30 @@ function HomePage() {
         <Card className="border-2 transition hover:border-primary">
           <CardHeader>
             <BookOpen className="h-8 w-8 text-primary" />
-            <CardTitle className="mt-2">Contabilidade Completa</CardTitle>
+            <CardTitle className="mt-2">Modelagem Financeira Completa</CardTitle>
             <CardDescription>
-              Você possui DRE e Balanço Patrimonial detalhados. Habilita todos os módulos:
-              indicadores de liquidez, endividamento, eficiência e ciclo de caixa.
+              Para empresas com DRE e Balanço Patrimonial detalhados. Habilita os demonstrativos,
+              indicadores, diagnóstico, laudo e valuation do modelo completo.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" onClick={() => selecionar("completa")}>
-              Selecionar modo completo
+              Selecionar modelagem completa
             </Button>
           </CardContent>
         </Card>
         <Card className="border-2 transition hover:border-primary">
           <CardHeader>
             <Layers className="h-8 w-8 text-primary" />
-            <CardTitle className="mt-2">Dados Básicos</CardTitle>
+            <CardTitle className="mt-2">Modelagem Financeira Básica</CardTitle>
             <CardDescription>
-              Você tem apenas receita, custos e poucos dados de balanço. Os módulos que exigem
-              Balanço completo ficam ocultos.
+              Para o módulo simplificado, com projeções integradas e dados independentes do modelo
+              completo. Ao escolher esta opção, a modelagem completa fica oculta.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" className="w-full" onClick={() => selecionar("basica")}>
-              Selecionar modo básico
+              Selecionar modelagem básica
             </Button>
           </CardContent>
         </Card>

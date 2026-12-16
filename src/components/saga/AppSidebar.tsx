@@ -44,6 +44,7 @@ import { useSaga } from "@/lib/saga/context";
 import { NAV_VIABILIDADE } from "@/components/viabilidade/nav";
 import logo from "@/assets/ecommtabil-logo.png.asset.json";
 import simbolo from "@/assets/ecommtabil-simbolo.png.asset.json";
+import { modelagemVisivel } from "@/lib/saga/modelagem-menu";
 
 type SubItem = { title: string; url: string; icon: React.ElementType; apenasCompleta?: boolean };
 type MenuItem = SubItem & { children?: SubItem[] };
@@ -72,7 +73,7 @@ const MODELAGEM: MenuItem[] = [
   { title: "Valuation (DCF)", url: "/valuation", icon: Calculator, apenasCompleta: true },
 ];
 
-const MODELAGEM_SIMPLIFICADA: SubItem[] = [
+const MODELAGEM_BASICA: SubItem[] = [
   { title: "Saga Mini", url: "/saga-mini", icon: Store, apenasCompleta: false },
   { title: "Modelagem Simplificada 1", url: "/modelagem-simplificada", icon: Zap, apenasCompleta: false },
   { title: "Modelagem Simplificada 2", url: "/modelagem-financeira-2", icon: LayoutDashboard, apenasCompleta: false },
@@ -157,62 +158,66 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Modelagem Financeira</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {modelagemItems.map((item) => {
-                if (item.children && item.children.length > 0) {
-                  const open = item.children.some((child) => isActive(child.url));
+        {modelagemVisivel("completa", modo) && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Modelagem Financeira Completa</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {modelagemItems.map((item) => {
+                  if (item.children && item.children.length > 0) {
+                    const open = item.children.some((child) => isActive(child.url));
+                    return (
+                      <SidebarMenuItem key={item.title}>
+                        <Collapsible defaultOpen={open}>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton>
+                              <item.icon className="h-4 w-4" />
+                              <span>{item.title}</span>
+                              <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub>
+                              {item.children.map((child) => (
+                                <SidebarMenuSubItem key={child.url}>
+                                  <SidebarMenuSubButton asChild isActive={isActive(child.url)}>
+                                    <Link to={child.url}>
+                                      <child.icon className="h-4 w-4" />
+                                      <span>{child.title}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </SidebarMenuItem>
+                    );
+                  }
                   return (
-                    <SidebarMenuItem key={item.title}>
-                      <Collapsible defaultOpen={open}>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton>
-                            <item.icon className="h-4 w-4" />
-                            <span>{item.title}</span>
-                            <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <SidebarMenuSub>
-                            {item.children.map((child) => (
-                              <SidebarMenuSubItem key={child.url}>
-                                <SidebarMenuSubButton asChild isActive={isActive(child.url)}>
-                                  <Link to={child.url}>
-                                    <child.icon className="h-4 w-4" />
-                                    <span>{child.title}</span>
-                                  </Link>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </Collapsible>
+                    <SidebarMenuItem key={item.url}>
+                      <MenuLink item={item} active={isActive(item.url)} />
                     </SidebarMenuItem>
                   );
-                }
-                return (
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+        {modelagemVisivel("basica", modo) && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Modelagem Financeira Básica</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MODELAGEM_BASICA.map((item) => (
                   <SidebarMenuItem key={item.url}>
                     <MenuLink item={item} active={isActive(item.url)} />
                   </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Modelagem Simplificada</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {MODELAGEM_SIMPLIFICADA.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <MenuLink item={item} active={isActive(item.url)} />
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         <SidebarGroup>
           <SidebarGroupLabel>Orçamento</SidebarGroupLabel>
           <SidebarGroupContent>

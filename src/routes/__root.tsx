@@ -169,7 +169,7 @@ function RootComponent() {
                 <SidebarTrigger />
                 <span className="text-sm font-medium text-muted-foreground">
                   {isSimpl
-                    ? "SAGA · Modelagem Simplificada (dados isolados)"
+                    ? "SAGA · Modelagem Financeira Básica (dados isolados)"
                     : isOrcamento
                       ? "SAGA · Orçamento (dados isolados)"
                       : "SAGA · Análise e Avaliação de Empresas"}
