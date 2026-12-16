@@ -68,7 +68,7 @@
 - Keep indicator charts in a browser-safe presentation component consuming existing engines; show one metric at a time with explicit units and literal interpretations, without introducing diagnostic thresholds.
 
 ## Modelagem Financeira Básica
-- Basic-mode analyses (Balanço Simplificado, Fluxo de Caixa, Diagnóstico) read only DRE + caixa, dívida total and PL through the pure `src/lib/saga/basico.ts` (tested); never show the balance accounts the basic parser fills with placeholders, and keep unexplained cash movement in one undetailed line rather than estimating accounts.
+- Basic-mode analyses read only DRE + caixa, dívida total and PL via the pure `src/lib/saga/basico.ts` (tested); never show placeholder balance accounts, and keep unexplained cash movement in one undetailed line.
 
 ## Etapas iniciais
-- Entry order (cadastro → tipo de dados → importação → índices) and the rule that unlocks the other sidebar groups live in the pure `src/lib/saga/etapas-iniciais.ts` (tested); the sidebar and the `EtapasIniciais` stepper both read it, so the order and the unlock rule cannot diverge.
+- Entry order and the sidebar unlock rule live in the pure `src/lib/saga/etapas-iniciais.ts` (tested); sidebar and `EtapasIniciais` stepper both read it so they cannot diverge.
