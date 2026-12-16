@@ -66,3 +66,6 @@
 
 ## Financial indicator presentation
 - Keep indicator charts in a browser-safe presentation component consuming existing engines; show one metric at a time with explicit units and literal interpretations, without introducing diagnostic thresholds.
+
+## Modelagem Financeira Básica
+- Basic-mode analyses (Balanço Simplificado, Fluxo de Caixa, Diagnóstico) read only DRE + caixa, dívida total and PL through the pure `src/lib/saga/basico.ts` (tested); never show the balance accounts the basic parser fills with placeholders, and keep unexplained cash movement in one undetailed line rather than estimating accounts.

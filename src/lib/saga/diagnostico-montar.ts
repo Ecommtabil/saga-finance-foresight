@@ -1,4 +1,5 @@
-import type { DadosImportados } from "./types";
+import type { DadosImportados, Modo } from "./types";
+import { indicadorDisponivelNoBasico } from "./basico";
 import { margens, indicadoresLiquidez, indicadoresEndividamento, indicadoresRentabilidade } from "./calculations";
 import { fmtPct, fmtMult, safeDiv } from "./formatters";
 import type { DiagSecao } from "./diagnostico-pdf";
@@ -62,7 +63,7 @@ export function classificarScore(score: number): {
 }
 
 /** Monta seções, notas e resumo do Diagnóstico — usado pela tela e pelo Laudo, para nunca divergir. */
-export function montarDiagnostico(dados: DadosImportados, anoSelecionado: number | null, referencias: ReferenciasDiagnostico, pesos: number[]) {
+export function montarDiagnostico(dados: DadosImportados, anoSelecionado: number | null, referencias: ReferenciasDiagnostico, pesos: number[], modo: Modo = dados.modo) {
   const idx = Math.max(
     0,
     dados.anos.indexOf(anoSelecionado ?? dados.anos[dados.anos.length - 1]),
@@ -100,7 +101,7 @@ export function montarDiagnostico(dados: DadosImportados, anoSelecionado: number
       ? undefined
       : curr - prevVal;
 
-  const secoes: ScoredSecao[] = [
+  const todasSecoes: ScoredSecao[] = [
     {
       titulo: "Lucratividade",
       cards: [
@@ -298,6 +299,11 @@ export function montarDiagnostico(dados: DadosImportados, anoSelecionado: number
       ],
     },
   ];
+
+  // Modelagem básica: só entram indicadores calculáveis com DRE + caixa, dívida e PL.
+  const secoes = modo === "basica"
+    ? todasSecoes.map((s) => ({ ...s, cards: s.cards.filter((c) => indicadorDisponivelNoBasico(c.titulo)) }))
+    : todasSecoes;
 
   const notasGrupos = secoes.map((sec, i) => ({ score: mediaScores(sec.cards), peso: pesos[i] ?? 0 }));
   const notaGeral = scorePonderado(notasGrupos) ?? 0;

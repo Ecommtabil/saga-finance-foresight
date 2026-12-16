@@ -73,6 +73,22 @@ const MODELAGEM: MenuItem[] = [
   { title: "Valuation (DCF)", url: "/valuation", icon: Calculator, apenasCompleta: true },
 ];
 
+/** Análises adaptadas aos dados básicos (DRE + caixa, dívida e PL). */
+const ANALISES_BASICAS: MenuItem[] = [
+  {
+    title: "3 Stats",
+    url: "#",
+    icon: LayoutDashboard,
+    children: [
+      { title: "DRE", url: "/dre", icon: FileText },
+      { title: "Fluxo de Caixa", url: "/fluxo-caixa", icon: Waves },
+      { title: "Balanço Simplificado", url: "/balanco", icon: Scale },
+    ],
+  },
+  { title: "Indicadores", url: "/indicadores", icon: Gauge },
+  { title: "Diagnóstico", url: "/diagnostico", icon: Stethoscope },
+];
+
 const MODELAGEM_BASICA: SubItem[] = [
   { title: "Saga Mini", url: "/saga-mini", icon: Store, apenasCompleta: false },
   { title: "Modelagem Simplificada 1", url: "/modelagem-simplificada", icon: Zap, apenasCompleta: false },
@@ -127,6 +143,45 @@ export function AppSidebar() {
 
   const analiseDadosItems = filterItems(ANALISE_DADOS, modo);
 
+  const renderItens = (itens: MenuItem[]) =>
+    itens.map((item) => {
+                  if (item.children && item.children.length > 0) {
+                    const open = item.children.some((child) => isActive(child.url));
+                    return (
+                      <SidebarMenuItem key={item.title}>
+                        <Collapsible defaultOpen={open}>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton>
+                              <item.icon className="h-4 w-4" />
+                              <span>{item.title}</span>
+                              <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub>
+                              {item.children.map((child) => (
+                                <SidebarMenuSubItem key={child.url}>
+                                  <SidebarMenuSubButton asChild isActive={isActive(child.url)}>
+                                    <Link to={child.url}>
+                                      <child.icon className="h-4 w-4" />
+                                      <span>{child.title}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </SidebarMenuItem>
+                    );
+                  }
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <MenuLink item={item} active={isActive(item.url)} />
+                    </SidebarMenuItem>
+                  );
+                });
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
@@ -163,43 +218,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>Modelagem Financeira Completa</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {modelagemItems.map((item) => {
-                  if (item.children && item.children.length > 0) {
-                    const open = item.children.some((child) => isActive(child.url));
-                    return (
-                      <SidebarMenuItem key={item.title}>
-                        <Collapsible defaultOpen={open}>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuButton>
-                              <item.icon className="h-4 w-4" />
-                              <span>{item.title}</span>
-                              <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                            </SidebarMenuButton>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <SidebarMenuSub>
-                              {item.children.map((child) => (
-                                <SidebarMenuSubItem key={child.url}>
-                                  <SidebarMenuSubButton asChild isActive={isActive(child.url)}>
-                                    <Link to={child.url}>
-                                      <child.icon className="h-4 w-4" />
-                                      <span>{child.title}</span>
-                                    </Link>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              ))}
-                            </SidebarMenuSub>
-                          </CollapsibleContent>
-                        </Collapsible>
-                      </SidebarMenuItem>
-                    );
-                  }
-                  return (
-                    <SidebarMenuItem key={item.url}>
-                      <MenuLink item={item} active={isActive(item.url)} />
-                    </SidebarMenuItem>
-                  );
-                })}
+                {renderItens(modelagemItems)}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -209,6 +228,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>Modelagem Financeira Básica</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {renderItens(ANALISES_BASICAS)}
                 {MODELAGEM_BASICA.map((item) => (
                   <SidebarMenuItem key={item.url}>
                     <MenuLink item={item} active={isActive(item.url)} />

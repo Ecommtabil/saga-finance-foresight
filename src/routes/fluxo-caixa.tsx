@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { useSaga } from "@/lib/saga/context";
 import { fluxoCaixaDireto, fluxoCaixaIndireto } from "@/lib/saga/calculations";
+import { fluxoCaixaBasico } from "@/lib/saga/basico";
 import { fmtMoney } from "@/lib/saga/formatters";
 
 export const Route = createFileRoute("/fluxo-caixa")({
@@ -21,13 +22,60 @@ export const Route = createFileRoute("/fluxo-caixa")({
   component: FluxoPage,
 });
 
+function FluxoBasico() {
+  const { dados, empresa } = useSaga();
+  const f = dados ? fluxoCaixaBasico(dados) : null;
+  if (!dados || !f) return <><PageHeader titulo="Fluxo de Caixa" /><EmptyState titulo="Fluxo indisponível" /></>;
+  const moeda = empresa?.moeda ?? "R$";
+  const temCapex = f.capexInformado.some(Boolean);
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Fluxo de Caixa"
+        subtitulo="Versão da Modelagem Financeira Básica: do lucro à variação do caixa informado."
+        action={
+          <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+            <CheckCircle2 className="h-4 w-4" /> Fecha com o caixa informado
+          </div>
+        }
+      />
+      <FinancialTable
+        anos={f.anos}
+        moeda={moeda}
+        analises
+        baseAV={f.idx.map((i) => dados.dre.receitaLiquida[i] ?? 0)}
+        baseAVLabel="a Receita Líquida"
+        rows={[
+          { label: "Lucro Líquido", values: f.ll, indent: true },
+          { label: "(+) Depreciação", values: f.depr, indent: true },
+          { label: "= Geração de caixa do resultado", values: f.geracao, bold: true },
+          ...(temCapex ? [{ label: "Capex (informado em Complementos)", values: f.capex, indent: true }] : []),
+          { label: temCapex ? "Capital de giro e outros itens não detalhados" : "Investimentos e capital de giro (não detalhados)", values: f.naoDetalhado, indent: true },
+          { label: "Variação da dívida total", values: f.varDivida, indent: true },
+          { label: "Aportes / (dividendos) e ajustes do PL", values: f.movPL, indent: true },
+          { label: "= Caixa de Financiamento", values: f.caixaFin, bold: true },
+          { label: "= Variação de Caixa", values: f.variacaoBalanco, bold: true },
+          { label: "Caixa inicial", values: f.caixaInicial, indent: true },
+          { label: "Caixa final", values: f.caixaFinal, bold: true },
+        ]}
+      />
+      <p className="text-xs text-muted-foreground">
+        O primeiro ano ({dados.anos[0]}) não aparece porque não há saldo anterior. Com dados básicos não há contas a receber,
+        estoques, fornecedores nem imobilizado: o que o resultado e o financiamento não explicam da variação do caixa fica
+        em uma única linha não detalhada, sem estimativas. Variação total no período: {fmtMoney(f.variacaoBalanco.reduce((a, b) => a + b, 0), moeda)}
+      </p>
+    </div>
+  );
+}
+
 function FluxoPage() {
   const { dados, modo, empresa } = useSaga();
+  if (modo === "basica") return <FluxoBasico />;
   if (modo !== "completa")
     return (
       <>
         <PageHeader titulo="Fluxo de Caixa" />
-        <Alert><AlertTitle>Disponível apenas no modo Contabilidade Completa</AlertTitle></Alert>
+        <Alert><AlertTitle>Selecione uma modelagem na página Dados</AlertTitle></Alert>
       </>
     );
   if (!dados) return <><PageHeader titulo="Fluxo de Caixa" /><EmptyState titulo="Fluxo indisponível" /></>;

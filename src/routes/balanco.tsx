@@ -5,6 +5,7 @@ import { FinancialTable } from "@/components/saga/FinancialTable";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSaga } from "@/lib/saga/context";
 import { rotulo } from "@/lib/saga/parser";
+import { balancoBasico } from "@/lib/saga/basico";
 import { EditarNomesContas } from "@/components/saga/EditarNomesContas";
 
 export const Route = createFileRoute("/balanco")({
@@ -21,15 +22,44 @@ export const Route = createFileRoute("/balanco")({
 
 function BalancoPage() {
   const { dados, modo, empresa } = useSaga();
+  if (modo === "basica") {
+    const bb = dados ? balancoBasico(dados) : null;
+    if (!dados || !bb) return <><PageHeader titulo="Balanço Simplificado" /><EmptyState titulo="Balanço indisponível" /></>;
+    const moedaB = empresa?.moeda ?? "R$";
+    return (
+      <div className="space-y-6">
+        <PageHeader titulo="Balanço Simplificado" subtitulo="Posição de caixa, dívida e patrimônio da Modelagem Financeira Básica." />
+        <FinancialTable
+          anos={dados.anos}
+          moeda={moedaB}
+          analises
+          baseAV={bb.capitalInvestido}
+          baseAVLabel="o Capital Investido (Dívida + PL)"
+          rows={[
+            { label: rotulo(dados, "bps.caixa", "Caixa e Equivalentes"), values: bb.caixa, bold: true },
+            { label: rotulo(dados, "bps.divida", "Dívida Total"), values: bb.divida, indent: true },
+            { label: rotulo(dados, "bps.pl", "Patrimônio Líquido"), values: bb.pl, indent: true },
+            { label: "Capital Investido (Dívida + PL)", values: bb.capitalInvestido, bold: true },
+            { label: "Dívida Líquida (Dívida − Caixa)", values: bb.dividaLiquida, bold: true },
+          ]}
+        />
+        <Alert>
+          <AlertTitle>Balanço resumido</AlertTitle>
+          <AlertDescription>
+            A modelagem básica trabalha só com caixa, dívida total e patrimônio líquido. Contas a receber,
+            estoques, fornecedores e ativo não circulante existem apenas na Modelagem Financeira Completa.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
   if (modo !== "completa") {
     return (
       <div className="space-y-6">
         <PageHeader titulo="Balanço Patrimonial" />
         <Alert>
-          <AlertTitle>Disponível apenas no modo Contabilidade Completa</AlertTitle>
-          <AlertDescription>
-            Este módulo exige balanço detalhado. Troque o modo na página inicial.
-          </AlertDescription>
+          <AlertTitle>Selecione uma modelagem</AlertTitle>
+          <AlertDescription>Escolha a modelagem completa ou básica na página Dados.</AlertDescription>
         </Alert>
       </div>
     );

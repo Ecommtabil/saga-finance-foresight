@@ -17,8 +17,10 @@ function criarRascunho(referencias: ReferenciasDiagnostico) {
   })) as Record<IndicadorId, { bom: string; atencao: string }>;
 }
 
-export function ReferenciasDiagnosticoEditor({ referencias, onSalvar }: {
+export function ReferenciasDiagnosticoEditor({ referencias, onSalvar, apenas }: {
   referencias: ReferenciasDiagnostico;
+  /** Quando informado, mostra só estes indicadores (os demais mantêm os limites salvos). */
+  apenas?: readonly IndicadorId[];
   onSalvar: (referencias: ReferenciasDiagnostico) => void;
 }) {
   const [rascunho, setRascunho] = useState(() => criarRascunho(referencias));
@@ -48,7 +50,7 @@ export function ReferenciasDiagnosticoEditor({ referencias, onSalvar }: {
       { ["Lucratividade", "Gestão", "Endividamento"].map((grupo) => (
         <div key={grupo}>
           <h3 className="border-b pb-2 text-sm font-semibold">{grupo}</h3>
-          {INDICADORES_DIAGNOSTICO.filter((i) => i.grupo === grupo).map((i) => (
+          {INDICADORES_DIAGNOSTICO.filter((i) => i.grupo === grupo && (!apenas || apenas.includes(i.id))).map((i) => (
             <div key={i.id} className="grid gap-3 border-b py-4 sm:grid-cols-[minmax(0,1fr)_130px_130px]">
               <div className="min-w-0">
                 <div className="text-sm font-medium">{i.titulo}</div>

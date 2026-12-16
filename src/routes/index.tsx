@@ -75,8 +75,9 @@ function HomePage() {
             <Layers className="h-8 w-8 text-primary" />
             <CardTitle className="mt-2">Modelagem Financeira Básica</CardTitle>
             <CardDescription>
-              Para o módulo simplificado, com projeções integradas e dados independentes do modelo
-              completo. Ao escolher esta opção, a modelagem completa fica oculta.
+              Para empresas com DRE e dados resumidos de balanço (caixa, dívida e patrimônio). Traz DRE,
+              Fluxo de Caixa, Balanço, Indicadores e Diagnóstico adaptados a esses dados, além das
+              modelagens simplificadas. A modelagem completa fica oculta.
             </CardDescription>
           </CardHeader>
           <CardContent>

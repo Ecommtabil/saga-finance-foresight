@@ -22,6 +22,7 @@ import {
 import { PageHeader } from "@/components/saga/PageHeader";
 import { classificarScore, montarDiagnostico, PESOS_PADRAO, type ScoredSecao } from "@/lib/saga/diagnostico-montar";
 import { EmptyState } from "@/components/saga/EmptyState";
+import { INDICADORES_BASICOS } from "@/lib/saga/basico";
 import { useSaga } from "@/lib/saga/context";
 import {
   margens,
@@ -225,19 +226,21 @@ function ParametrosTab({
   secoes,
   referencias,
   onReferenciasChange,
+  basico = false,
 }: {
   pesos: number[];
   onPesosChange: (i: number, v: number) => void;
   secoes: ScoredSecao[];
   referencias: ReferenciasDiagnostico;
   onReferenciasChange: (referencias: ReferenciasDiagnostico) => void;
+  basico?: boolean;
 }) {
   const [inverso, setInverso] = useState(false);
   const rotulos = ["Lucratividade", "Gestão", "Endividamento"];
   const descricoes = [
     "Peso das margens (Bruta, EBITDA, Operacional e Líquida) no score final.",
-    "Peso dos retornos (ROE, ROA, ROIC) e giro do ativo no score final.",
-    "Peso da estrutura de capital, cobertura de juros e liquidez no score final.",
+    basico ? "Peso dos retornos (ROE e ROIC) no score final." : "Peso dos retornos (ROE, ROA, ROIC) e giro do ativo no score final.",
+    basico ? "Peso da dívida sobre o patrimônio e da cobertura de juros no score final." : "Peso da estrutura de capital, cobertura de juros e liquidez no score final.",
   ];
   const total = pesos.reduce((a, b) => a + b, 0) || 1;
 
@@ -256,7 +259,7 @@ function ParametrosTab({
 
   return (
     <div className="space-y-6">
-      <ReferenciasDiagnosticoEditor referencias={referencias} onSalvar={onReferenciasChange} />
+      <ReferenciasDiagnosticoEditor referencias={referencias} onSalvar={onReferenciasChange} {...(basico ? { apenas: INDICADORES_BASICOS } : {})} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Parâmetros do Score</CardTitle>
@@ -550,7 +553,7 @@ function DiagnosticoPage() {
     );
   }
 
-  const { secoes, resumoDiagnostico, anoAtual, anoAnterior } = montarDiagnostico(dados, anoSelecionado, referencias, pesos);
+  const { secoes, resumoDiagnostico, anoAtual, anoAnterior } = montarDiagnostico(dados, anoSelecionado, referencias, pesos, modo ?? dados.modo);
 
   const exportar = () => {
     gerarDiagnosticoPDF({
@@ -617,7 +620,7 @@ function DiagnosticoPage() {
           ))}
           {modo === "basica" && (
             <p className="text-xs text-muted-foreground">
-              Alguns indicadores de gestão e endividamento exigem o Balanço Patrimonial (modo Contabilidade Completa).
+              Diagnóstico adaptado à Modelagem Financeira Básica: considera apenas os indicadores calculáveis com DRE, caixa, dívida total e patrimônio líquido.
             </p>
           )}
         </TabsContent>
@@ -628,6 +631,7 @@ function DiagnosticoPage() {
             secoes={secoes}
             referencias={referencias}
             onReferenciasChange={setReferencias}
+            basico={modo === "basica"}
           />
         </TabsContent>
       </Tabs>
