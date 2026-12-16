@@ -35,6 +35,13 @@ export interface DiagPdfInput {
   empresa: string;
   anoBase: number;
   secoes: DiagSecao[];
+  /** Texto curto abaixo da legenda (ex.: escopo da modelagem básica). */
+  observacao?: string;
+  /** Quando informado, o PDF termina com os pesos e limites usados. */
+  parametros?: {
+    pesos: { grupo: string; peso: number }[];
+    limites: { grupo: string; indicador: string; direcao: string; atencao: string; saudavel: string }[];
+  };
 }
 
 const STATUS_LABEL: Record<DiagStatus, string> = {
@@ -97,6 +104,14 @@ export function gerarDiagnosticoPDF(input: DiagPdfInput) {
     lx += doc.getTextWidth(l.texto) + 40;
   });
   y += 18;
+  if (input.observacao) {
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    const linhas = doc.splitTextToSize(input.observacao, PAGE_W - MARGIN_X * 2) as string[];
+    doc.text(linhas, MARGIN_X, y);
+    y += linhas.length * 11 + 8;
+    doc.setTextColor(0, 0, 0);
+  }
 
   // Seções
   secoes.forEach((sec) => {
@@ -147,6 +162,41 @@ export function gerarDiagnosticoPDF(input: DiagPdfInput) {
     });
     y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 18;
   });
+
+  if (input.parametros) {
+    const finalY = () => (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY;
+    y = ensureSpace(doc, y, 140, empresa);
+    doc.setFillColor(...NAVY);
+    doc.rect(MARGIN_X, y, PAGE_W - MARGIN_X * 2, 20, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("PARÂMETROS UTILIZADOS", MARGIN_X + 10, y + 14);
+    doc.setTextColor(0, 0, 0);
+    y += 28;
+    const base = {
+      theme: "grid" as const,
+      headStyles: { fillColor: [235, 238, 245] as [number, number, number], textColor: NAVY, fontStyle: "bold" as const, fontSize: 9 },
+      styles: { fontSize: 9, cellPadding: 6, valign: "middle" as const },
+      margin: { left: MARGIN_X, right: MARGIN_X, bottom: MARGIN_BOTTOM },
+    };
+    autoTable(doc, {
+      ...base,
+      startY: y,
+      head: [["Grupo", "Peso na nota geral"]],
+      body: input.parametros.pesos.map((p) => [p.grupo, `${(p.peso * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`]),
+      columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "right", cellWidth: 140 } },
+    });
+    y = (finalY() ?? y) + 14;
+    autoTable(doc, {
+      ...base,
+      startY: y,
+      head: [["Grupo", "Indicador", "Leitura", "Limite de atenção", "Limite saudável"]],
+      body: input.parametros.limites.map((l) => [l.grupo, l.indicador, l.direcao, l.atencao, l.saudavel]),
+      columnStyles: { 1: { fontStyle: "bold" }, 3: { halign: "right", cellWidth: 90 }, 4: { halign: "right", cellWidth: 90 } },
+    });
+    y = (finalY() ?? y) + 18;
+  }
 
   // Rodapé
   const total = doc.getNumberOfPages();

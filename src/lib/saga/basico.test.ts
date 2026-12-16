@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balancoBasico, fluxoCaixaBasico, indicadorDisponivelNoBasico } from "./basico";
-import { montarDiagnostico, PESOS_PADRAO } from "./diagnostico-montar";
+import { montarDiagnostico, parametrosDoDiagnostico, PESOS_PADRAO } from "./diagnostico-montar";
 import { referenciasPadrao } from "./diagnostico-referencias";
 import type { DadosImportados } from "./types";
 
@@ -55,6 +55,17 @@ describe("modelagem básica", () => {
     ]);
     expect(secoes.every((s) => s.cards.every((c) => c.score !== null))).toBe(true);
     expect(indicadorDisponivelNoBasico("Liquidez Corrente")).toBe(false);
+  });
+
+  it("PDF básico leva só os parâmetros dos 8 indicadores usados", () => {
+    const refs = referenciasPadrao();
+    const { secoes } = montarDiagnostico(dados(), null, refs, PESOS_PADRAO);
+    const p = parametrosDoDiagnostico(secoes, refs, [50, 25, 25]);
+    expect(p.limites).toHaveLength(8);
+    expect(p.limites.map((l) => l.indicador)).not.toContain("Liquidez Corrente");
+    expect(p.limites.find((l) => l.indicador === "Margem Bruta")).toMatchObject({ atencao: "20%", saudavel: "40%" });
+    expect(p.limites.find((l) => l.indicador === "Dívida / PL")).toMatchObject({ atencao: "1x", saudavel: "0,5x", direcao: "Quanto menor, melhor" });
+    expect(p.pesos.map((x) => x.peso)).toEqual([0.5, 0.25, 0.25]);
   });
 
   it("no modo completo o diagnóstico mantém os 12 indicadores", () => {

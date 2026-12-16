@@ -4,7 +4,7 @@ import { margens, indicadoresLiquidez, indicadoresEndividamento, indicadoresRent
 import { fmtPct, fmtMult, safeDiv } from "./formatters";
 import type { DiagSecao } from "./diagnostico-pdf";
 import { mediaScores, scorePonderado } from "./diagnostico-score";
-import { avaliarReferencia, textoReferencia, type ReferenciasDiagnostico } from "./diagnostico-referencias";
+import { INDICADORES_DIAGNOSTICO, avaliarReferencia, textoReferencia, type ReferenciasDiagnostico } from "./diagnostico-referencias";
 import type { ResumoDiagnostico } from "./laudo-tres-pdf";
 
 export type ScoredSecao = {
@@ -322,4 +322,24 @@ export function montarDiagnostico(dados: DadosImportados, anoSelecionado: number
   };
 
   return { secoes, resumoDiagnostico, anoAtual, anoAnterior, idx, prev };
+}
+
+/** Parâmetros (pesos e limites) apenas dos indicadores presentes nas seções — usado no PDF. */
+export function parametrosDoDiagnostico(secoes: DiagSecao[], referencias: ReferenciasDiagnostico, pesos: number[]) {
+  const total = secoes.reduce((a, _, i) => a + (pesos[i] ?? 0), 0) || 1;
+  const fmt = (v: number, percentual: boolean) =>
+    `${(percentual ? v * 100 : v).toLocaleString("pt-BR", { maximumFractionDigits: 4 })}${percentual ? "%" : "x"}`;
+  return {
+    pesos: secoes.map((s, i) => ({ grupo: s.titulo, peso: (pesos[i] ?? 0) / total })),
+    limites: secoes.flatMap((s) => s.cards.flatMap((c) => {
+      const ind = INDICADORES_DIAGNOSTICO.find((i) => i.titulo === c.titulo);
+      if (!ind) return [];
+      const { bom, atencao } = referencias[ind.id];
+      return [{
+        grupo: s.titulo, indicador: ind.titulo,
+        direcao: ind.maiorMelhor ? "Quanto maior, melhor" : "Quanto menor, melhor",
+        atencao: fmt(atencao, ind.percentual), saudavel: fmt(bom, ind.percentual),
+      }];
+    })),
+  };
 }

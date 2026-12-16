@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/saga/PageHeader";
-import { classificarScore, montarDiagnostico, PESOS_PADRAO, type ScoredSecao } from "@/lib/saga/diagnostico-montar";
+import { classificarScore, montarDiagnostico, PESOS_PADRAO, type ScoredSecao, parametrosDoDiagnostico } from "@/lib/saga/diagnostico-montar";
 import { EmptyState } from "@/components/saga/EmptyState";
 import { INDICADORES_BASICOS } from "@/lib/saga/basico";
 import { useSaga } from "@/lib/saga/context";
@@ -560,6 +560,13 @@ function DiagnosticoPage() {
       empresa: empresa?.nome || "Empresa",
       anoBase: anoAtual,
       secoes,
+      ...(modo === "basica"
+        ? {
+            observacao:
+              "Modelagem Financeira Básica: diagnóstico calculado com os 8 indicadores disponíveis a partir de DRE, caixa, dívida total e patrimônio líquido.",
+            parametros: parametrosDoDiagnostico(secoes, referencias, pesos),
+          }
+        : {}),
     });
   };
 
