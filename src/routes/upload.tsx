@@ -102,10 +102,10 @@ function UploadPage() {
         <PageHeader titulo="Importação de Dados" />
         <Alert>
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Selecione um modo antes</AlertTitle>
+          <AlertTitle>Escolha o tipo de dados antes</AlertTitle>
           <AlertDescription>
-            Volte para o <Link to="/" className="underline">Início</Link> e escolha
-            "Contabilidade Completa" ou "Dados Básicos".
+            Volte para a etapa <Link to="/" className="underline">Tipo de Dados</Link> e escolha
+            a modelagem completa ou básica.
           </AlertDescription>
         </Alert>
       </div>

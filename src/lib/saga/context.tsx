@@ -13,6 +13,8 @@ export interface ProjetoSaga {
 }
 
 interface SagaState {
+  /** Verdadeiro depois que o projeto salvo neste navegador foi restaurado. */
+  carregado: boolean;
   modo: Modo | null;
   setModo: (m: Modo) => void;
   empresa: Empresa | null;
@@ -102,7 +104,7 @@ export function SagaProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ modo, setModo, empresa, setEmpresa, dados, setDados, atualizarPremissas, statsDataset, setStatsDataset, exportarProjeto, carregarProjeto, reset }}
+      value={{ carregado, modo, setModo, empresa, setEmpresa, dados, setDados, atualizarPremissas, statsDataset, setStatsDataset, exportarProjeto, carregarProjeto, reset }}
     >
       {children}
     </Ctx.Provider>

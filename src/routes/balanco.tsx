@@ -59,7 +59,7 @@ function BalancoPage() {
         <PageHeader titulo="Balanço Patrimonial" />
         <Alert>
           <AlertTitle>Selecione uma modelagem</AlertTitle>
-          <AlertDescription>Escolha a modelagem completa ou básica na página Dados.</AlertDescription>
+          <AlertDescription>Escolha a modelagem completa ou básica na etapa Tipo de Dados.</AlertDescription>
         </Alert>
       </div>
     );

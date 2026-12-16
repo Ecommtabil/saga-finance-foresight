@@ -69,3 +69,6 @@
 
 ## Modelagem Financeira Básica
 - Basic-mode analyses (Balanço Simplificado, Fluxo de Caixa, Diagnóstico) read only DRE + caixa, dívida total and PL through the pure `src/lib/saga/basico.ts` (tested); never show the balance accounts the basic parser fills with placeholders, and keep unexplained cash movement in one undetailed line rather than estimating accounts.
+
+## Etapas iniciais
+- Entry order (cadastro → tipo de dados → importação → índices) and the rule that unlocks the other sidebar groups live in the pure `src/lib/saga/etapas-iniciais.ts` (tested); the sidebar and the `EtapasIniciais` stepper both read it, so the order and the unlock rule cannot diverge.

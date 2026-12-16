@@ -18,6 +18,7 @@ import { SagaProvider } from "../lib/saga/context";
 import { SidebarProvider, SidebarTrigger } from "../components/ui/sidebar";
 import { AppSidebar } from "../components/saga/AppSidebar";
 import { ProjectActions } from "../components/saga/ProjectActions";
+import { EtapasIniciais } from "../components/saga/EtapasIniciais";
 import { CHAVE_SELECAO, SelecaoProjeto } from "../components/saga/SelecaoProjeto";
 import { Toaster } from "../components/ui/sonner";
 
@@ -179,6 +180,9 @@ function RootComponent() {
                 </div>
               </header>
               <main className="flex-1 overflow-auto p-6">
+                {(pathname === "/" || pathname === "/empresa" || pathname === "/upload" || pathname === "/indices") && (
+                  <EtapasIniciais pathname={pathname} />
+                )}
                 <Outlet />
               </main>
             </div>

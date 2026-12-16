@@ -45,15 +45,16 @@ import { NAV_VIABILIDADE } from "@/components/viabilidade/nav";
 import logo from "@/assets/ecommtabil-logo.png.asset.json";
 import simbolo from "@/assets/ecommtabil-simbolo.png.asset.json";
 import { modelagemVisivel } from "@/lib/saga/modelagem-menu";
+import { menusLiberados } from "@/lib/saga/etapas-iniciais";
 
 type SubItem = { title: string; url: string; icon: React.ElementType; apenasCompleta?: boolean };
 type MenuItem = SubItem & { children?: SubItem[] };
 
 const PRINCIPAL: SubItem[] = [
-  { title: "Cadastro", url: "/empresa", icon: Building2 },
-  { title: "Dados", url: "/", icon: Home },
-  { title: "Importação", url: "/upload", icon: Upload },
-  { title: "Índices Econômicos", url: "/indices", icon: Percent },
+  { title: "1. Cadastro da Empresa", url: "/empresa", icon: Building2 },
+  { title: "2. Tipo de Dados", url: "/", icon: Home },
+  { title: "3. Importação", url: "/upload", icon: Upload },
+  { title: "4. Índices Econômicos", url: "/indices", icon: Percent },
 ];
 
 const MODELAGEM: MenuItem[] = [
@@ -129,7 +130,8 @@ function MenuLink({ item, active }: { item: SubItem; active: boolean }) {
 }
 
 export function AppSidebar() {
-  const { modo } = useSaga();
+  const { modo, empresa, dados } = useSaga();
+  const liberado = menusLiberados({ empresa, modo, dados });
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (u: string) => pathname === u;
 
@@ -202,7 +204,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Principal</SidebarGroupLabel>
+          <SidebarGroupLabel>Início</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {PRINCIPAL.map((item) => (
@@ -213,6 +215,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {liberado && (<>
         {modelagemVisivel("completa", modo) && (
           <SidebarGroup>
             <SidebarGroupLabel>Modelagem Financeira Completa</SidebarGroupLabel>
@@ -284,6 +287,7 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        </>)}
       </SidebarContent>
     </Sidebar>
   );

@@ -95,7 +95,7 @@ function EmpresaPage() {
               </select>
             </div>
             <Button type="submit" className="w-full">
-              Salvar e escolher o modo de análise
+              Salvar e escolher o tipo de dados
             </Button>
           </form>
         </CardContent>

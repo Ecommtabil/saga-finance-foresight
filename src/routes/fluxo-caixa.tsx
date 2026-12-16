@@ -75,7 +75,7 @@ function FluxoPage() {
     return (
       <>
         <PageHeader titulo="Fluxo de Caixa" />
-        <Alert><AlertTitle>Selecione uma modelagem na página Dados</AlertTitle></Alert>
+        <Alert><AlertTitle>Selecione uma modelagem na etapa Tipo de Dados</AlertTitle></Alert>
       </>
     );
   if (!dados) return <><PageHeader titulo="Fluxo de Caixa" /><EmptyState titulo="Fluxo indisponível" /></>;
