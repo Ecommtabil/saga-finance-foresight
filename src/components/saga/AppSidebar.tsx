@@ -24,6 +24,8 @@ import {
   TrendingUp,
 
   Store,
+  Blocks,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -47,10 +49,11 @@ import simbolo from "@/assets/ecommtabil-simbolo.png.asset.json";
 import { modelagemVisivel } from "@/lib/saga/modelagem-menu";
 import { menusLiberados } from "@/lib/saga/etapas-iniciais";
 
-type SubItem = { title: string; url: string; icon: React.ElementType; apenasCompleta?: boolean };
+type SubItem = { title: string; url: string; icon: LucideIcon; apenasCompleta?: boolean };
 type MenuItem = SubItem & { children?: SubItem[] };
 
 const PRINCIPAL: SubItem[] = [
+  { title: "Central de trabalho", url: "/central", icon: Home },
   { title: "1. Cadastro da Empresa", url: "/empresa", icon: Building2 },
   { title: "2. Tipo de Dados", url: "/", icon: Home },
   { title: "3. Importação", url: "/upload", icon: Upload },
@@ -90,21 +93,21 @@ const ANALISES_BASICAS: MenuItem[] = [
   { title: "Diagnóstico", url: "/diagnostico", icon: Stethoscope },
 ];
 
-const MODELAGEM_BASICA: SubItem[] = [
+export const MODELAGEM_BASICA: SubItem[] = [
   { title: "Saga Mini", url: "/saga-mini", icon: Store, apenasCompleta: false },
   { title: "Modelagem Simplificada 1", url: "/modelagem-simplificada", icon: Zap, apenasCompleta: false },
   { title: "Modelagem Simplificada 2", url: "/modelagem-financeira-2", icon: LayoutDashboard, apenasCompleta: false },
   { title: "Modelagem Simplificada 3", url: "/modelagem-simplificada-3", icon: Calculator, apenasCompleta: false },
 ];
 
-const ORCAMENTO: SubItem[] = [
+export const ORCAMENTO: SubItem[] = [
   { title: "Base Zero", url: "/orcamento", icon: Wallet, apenasCompleta: false },
   { title: "Planejamento Orçamentário", url: "/planejamento", icon: ClipboardList, apenasCompleta: false },
   { title: "Rolling Forecast", url: "/orcamento/rolling", icon: Wallet, apenasCompleta: false },
 ];
 
 
-const ANALISE_DADOS: SubItem[] = [
+export const ANALISE_DADOS: SubItem[] = [
   { title: "Estatísticas", url: "/estatisticas", icon: BarChart3, apenasCompleta: false },
   { title: "DRE - Vendas", url: "/dre-vendas", icon: Receipt, apenasCompleta: false },
   { title: "Fluxo de Caixa Reverso", url: "/fluxo-reverso", icon: ArrowDownUp, apenasCompleta: false },
@@ -216,6 +219,13 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         {liberado && (<>
+        <SidebarGroup>
+          <SidebarGroupLabel>Espaços de trabalho</SidebarGroupLabel>
+          <SidebarGroupContent><SidebarMenu>
+            <SidebarMenuItem><MenuLink item={{ title: "Modelagem Financeira", url: "/modelagem", icon: TrendingUp }} active={isActive("/modelagem")} /></SidebarMenuItem>
+            <SidebarMenuItem><MenuLink item={{ title: "Outras Ferramentas", url: "/ferramentas", icon: Blocks }} active={isActive("/ferramentas")} /></SidebarMenuItem>
+          </SidebarMenu></SidebarGroupContent>
+        </SidebarGroup>
         {modelagemVisivel("completa", modo) && (
           <SidebarGroup>
             <SidebarGroupLabel>Modelagem Financeira Completa</SidebarGroupLabel>
@@ -232,15 +242,19 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {renderItens(ANALISES_BASICAS)}
-                {MODELAGEM_BASICA.map((item) => (
-                  <SidebarMenuItem key={item.url}>
-                    <MenuLink item={item} active={isActive(item.url)} />
-                  </SidebarMenuItem>
-                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+        <Collapsible defaultOpen={pathname === "/ferramentas" || [...MODELAGEM_BASICA, ...ORCAMENTO, ...ANALISE_DADOS, ...NAV_VIABILIDADE].some(item => pathname.startsWith(item.url)) || pathname.startsWith("/calculadoras")}>
+          <SidebarGroup>
+            <CollapsibleTrigger asChild><SidebarMenuButton tooltip="Outras Ferramentas"><Blocks className="h-4 w-4" /><span>Outras Ferramentas</span><ChevronRight className="ml-auto h-4 w-4" /></SidebarMenuButton></CollapsibleTrigger>
+          </SidebarGroup>
+          <CollapsibleContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Modelagens independentes</SidebarGroupLabel>
+          <SidebarGroupContent><SidebarMenu>{MODELAGEM_BASICA.map(item => <SidebarMenuItem key={item.url}><MenuLink item={item} active={isActive(item.url)} /></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent>
+        </SidebarGroup>
         <SidebarGroup>
           <SidebarGroupLabel>Orçamento</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -287,6 +301,8 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+          </CollapsibleContent>
+        </Collapsible>
         </>)}
       </SidebarContent>
     </Sidebar>

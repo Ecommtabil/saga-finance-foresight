@@ -132,7 +132,11 @@ function gravar(e: Estado) {
   localStorage.setItem(LISTA_KEY, JSON.stringify(e));
 }
 
-function recarregar() {
+function recarregar(destino?: string) {
+  if (destino) {
+    window.location.assign(destino);
+    return;
+  }
   // permanece na mesma tela após trocar de projeto
   window.location.reload();
 }
@@ -147,7 +151,7 @@ export async function salvarAtual(): Promise<void> {
   });
 }
 
-export async function trocarProjeto(id: string) {
+export async function trocarProjeto(id: string, destino?: string) {
   const e = lerEstado();
   if (id === e.ativoId) return;
   await salvarSnapshot(e.ativoId, capturar());
@@ -155,10 +159,10 @@ export async function trocarProjeto(id: string) {
   aplicar(dados);
   await removerSnapshot(id).catch(() => undefined);
   gravar({ ...e, ativoId: id });
-  recarregar();
+  recarregar(destino);
 }
 
-export async function criarProjeto(nome: string) {
+export async function criarProjeto(nome: string, destino?: string) {
   const e = lerEstado();
   const p: Workspace = {
     id: uid(),
@@ -166,7 +170,7 @@ export async function criarProjeto(nome: string) {
     criadoEm: new Date().toISOString(),
   };
   gravar({ ...e, projetos: [...e.projetos, p] });
-  await trocarProjeto(p.id);
+  await trocarProjeto(p.id, destino);
 }
 
 export function renomearProjeto(id: string, nome: string) {

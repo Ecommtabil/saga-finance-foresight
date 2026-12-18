@@ -12,6 +12,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Escolha o modo de análise: Contabilidade Completa ou Dados Básicos." },
       { property: "og:title", content: "SAGA — Tipo de Dados" },
       { property: "og:description", content: "Comece pela seleção do modo de análise." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomePage,
@@ -44,7 +46,7 @@ function HomePage() {
         )}
       </div>
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border-2 transition hover:border-primary">
+        <Card className="rounded-2xl border-2 shadow-sm motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:border-primary hover:shadow-lg">
           <CardHeader>
             <BookOpen className="h-8 w-8 text-primary" />
             <CardTitle className="mt-2">Modelagem Financeira Completa</CardTitle>
@@ -59,14 +61,14 @@ function HomePage() {
             </Button>
           </CardContent>
         </Card>
-        <Card className="border-2 transition hover:border-primary">
+        <Card className="rounded-2xl border-2 shadow-sm motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:border-primary hover:shadow-lg">
           <CardHeader>
             <Layers className="h-8 w-8 text-primary" />
             <CardTitle className="mt-2">Modelagem Financeira Básica</CardTitle>
             <CardDescription>
               Para empresas com DRE e dados resumidos de balanço (caixa, dívida e patrimônio). Traz DRE,
               Fluxo de Caixa, Balanço, Indicadores e Diagnóstico adaptados a esses dados, além das
-              modelagens simplificadas. A modelagem completa fica oculta.
+              ferramentas independentes ficam em Outras Ferramentas. A modelagem completa fica oculta.
             </CardDescription>
           </CardHeader>
           <CardContent>

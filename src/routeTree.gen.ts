@@ -14,17 +14,20 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BalancoRouteImport } from './routes/balanco'
 import { Route as CalculadorasRouteImport } from './routes/calculadoras'
+import { Route as CentralRouteImport } from './routes/central'
 import { Route as DcfExplicadoRouteImport } from './routes/dcf-explicado'
 import { Route as DiagnosticoRouteImport } from './routes/diagnostico'
 import { Route as DreRouteImport } from './routes/dre'
 import { Route as DreVendasRouteImport } from './routes/dre-vendas'
 import { Route as EmpresaRouteImport } from './routes/empresa'
 import { Route as EstatisticasRouteImport } from './routes/estatisticas'
+import { Route as FerramentasRouteImport } from './routes/ferramentas'
 import { Route as FluxoCaixaRouteImport } from './routes/fluxo-caixa'
 import { Route as FluxoReversoRouteImport } from './routes/fluxo-reverso'
 import { Route as IndicadoresRouteImport } from './routes/indicadores'
 import { Route as IndicesRouteImport } from './routes/indices'
 import { Route as LaudoRouteImport } from './routes/laudo'
+import { Route as ModelagemRouteImport } from './routes/modelagem'
 import { Route as ModelagemFinanceira2RouteImport } from './routes/modelagem-financeira-2'
 import { Route as ModelagemSimplificadaRouteImport } from './routes/modelagem-simplificada'
 import { Route as ModelagemSimplificada3RouteImport } from './routes/modelagem-simplificada-3'
@@ -109,6 +112,11 @@ const CalculadorasRoute = CalculadorasRouteImport.update({
   path: '/calculadoras',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CentralRoute = CentralRouteImport.update({
+  id: '/central',
+  path: '/central',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DcfExplicadoRoute = DcfExplicadoRouteImport.update({
   id: '/dcf-explicado',
   path: '/dcf-explicado',
@@ -139,6 +147,11 @@ const EstatisticasRoute = EstatisticasRouteImport.update({
   path: '/estatisticas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FerramentasRoute = FerramentasRouteImport.update({
+  id: '/ferramentas',
+  path: '/ferramentas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FluxoCaixaRoute = FluxoCaixaRouteImport.update({
   id: '/fluxo-caixa',
   path: '/fluxo-caixa',
@@ -162,6 +175,11 @@ const IndicesRoute = IndicesRouteImport.update({
 const LaudoRoute = LaudoRouteImport.update({
   id: '/laudo',
   path: '/laudo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelagemRoute = ModelagemRouteImport.update({
+  id: '/modelagem',
+  path: '/modelagem',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModelagemFinanceira2Route = ModelagemFinanceira2RouteImport.update({
@@ -494,17 +512,20 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/balanco': typeof BalancoRoute
   '/calculadoras': typeof CalculadorasRouteWithChildren
+  '/central': typeof CentralRoute
   '/dcf-explicado': typeof DcfExplicadoRoute
   '/diagnostico': typeof DiagnosticoRoute
   '/dre': typeof DreRoute
   '/dre-vendas': typeof DreVendasRoute
   '/empresa': typeof EmpresaRoute
   '/estatisticas': typeof EstatisticasRoute
+  '/ferramentas': typeof FerramentasRoute
   '/fluxo-caixa': typeof FluxoCaixaRoute
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
   '/laudo': typeof LaudoRoute
+  '/modelagem': typeof ModelagemRoute
   '/modelagem-financeira-2': typeof ModelagemFinanceira2RouteWithChildren
   '/modelagem-simplificada': typeof ModelagemSimplificadaRouteWithChildren
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
@@ -569,17 +590,20 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/balanco': typeof BalancoRoute
+  '/central': typeof CentralRoute
   '/dcf-explicado': typeof DcfExplicadoRoute
   '/diagnostico': typeof DiagnosticoRoute
   '/dre': typeof DreRoute
   '/dre-vendas': typeof DreVendasRoute
   '/empresa': typeof EmpresaRoute
   '/estatisticas': typeof EstatisticasRoute
+  '/ferramentas': typeof FerramentasRoute
   '/fluxo-caixa': typeof FluxoCaixaRoute
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
   '/laudo': typeof LaudoRoute
+  '/modelagem': typeof ModelagemRoute
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
   '/ncg': typeof NcgRoute
   '/privacidade': typeof PrivacidadeRoute
@@ -642,17 +666,20 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/balanco': typeof BalancoRoute
   '/calculadoras': typeof CalculadorasRouteWithChildren
+  '/central': typeof CentralRoute
   '/dcf-explicado': typeof DcfExplicadoRoute
   '/diagnostico': typeof DiagnosticoRoute
   '/dre': typeof DreRoute
   '/dre-vendas': typeof DreVendasRoute
   '/empresa': typeof EmpresaRoute
   '/estatisticas': typeof EstatisticasRoute
+  '/ferramentas': typeof FerramentasRoute
   '/fluxo-caixa': typeof FluxoCaixaRoute
   '/fluxo-reverso': typeof FluxoReversoRoute
   '/indicadores': typeof IndicadoresRoute
   '/indices': typeof IndicesRoute
   '/laudo': typeof LaudoRoute
+  '/modelagem': typeof ModelagemRoute
   '/modelagem-financeira-2': typeof ModelagemFinanceira2RouteWithChildren
   '/modelagem-simplificada': typeof ModelagemSimplificadaRouteWithChildren
   '/modelagem-simplificada-3': typeof ModelagemSimplificada3Route
@@ -720,17 +747,20 @@ export interface FileRouteTypes {
     | '/auth'
     | '/balanco'
     | '/calculadoras'
+    | '/central'
     | '/dcf-explicado'
     | '/diagnostico'
     | '/dre'
     | '/dre-vendas'
     | '/empresa'
     | '/estatisticas'
+    | '/ferramentas'
     | '/fluxo-caixa'
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
     | '/laudo'
+    | '/modelagem'
     | '/modelagem-financeira-2'
     | '/modelagem-simplificada'
     | '/modelagem-simplificada-3'
@@ -795,17 +825,20 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/balanco'
+    | '/central'
     | '/dcf-explicado'
     | '/diagnostico'
     | '/dre'
     | '/dre-vendas'
     | '/empresa'
     | '/estatisticas'
+    | '/ferramentas'
     | '/fluxo-caixa'
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
     | '/laudo'
+    | '/modelagem'
     | '/modelagem-simplificada-3'
     | '/ncg'
     | '/privacidade'
@@ -867,17 +900,20 @@ export interface FileRouteTypes {
     | '/auth'
     | '/balanco'
     | '/calculadoras'
+    | '/central'
     | '/dcf-explicado'
     | '/diagnostico'
     | '/dre'
     | '/dre-vendas'
     | '/empresa'
     | '/estatisticas'
+    | '/ferramentas'
     | '/fluxo-caixa'
     | '/fluxo-reverso'
     | '/indicadores'
     | '/indices'
     | '/laudo'
+    | '/modelagem'
     | '/modelagem-financeira-2'
     | '/modelagem-simplificada'
     | '/modelagem-simplificada-3'
@@ -945,17 +981,20 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BalancoRoute: typeof BalancoRoute
   CalculadorasRoute: typeof CalculadorasRouteWithChildren
+  CentralRoute: typeof CentralRoute
   DcfExplicadoRoute: typeof DcfExplicadoRoute
   DiagnosticoRoute: typeof DiagnosticoRoute
   DreRoute: typeof DreRoute
   DreVendasRoute: typeof DreVendasRoute
   EmpresaRoute: typeof EmpresaRoute
   EstatisticasRoute: typeof EstatisticasRoute
+  FerramentasRoute: typeof FerramentasRoute
   FluxoCaixaRoute: typeof FluxoCaixaRoute
   FluxoReversoRoute: typeof FluxoReversoRoute
   IndicadoresRoute: typeof IndicadoresRoute
   IndicesRoute: typeof IndicesRoute
   LaudoRoute: typeof LaudoRoute
+  ModelagemRoute: typeof ModelagemRoute
   ModelagemFinanceira2Route: typeof ModelagemFinanceira2RouteWithChildren
   ModelagemSimplificadaRoute: typeof ModelagemSimplificadaRouteWithChildren
   ModelagemSimplificada3Route: typeof ModelagemSimplificada3Route
@@ -1010,6 +1049,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalculadorasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/central': {
+      id: '/central'
+      path: '/central'
+      fullPath: '/central'
+      preLoaderRoute: typeof CentralRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dcf-explicado': {
       id: '/dcf-explicado'
       path: '/dcf-explicado'
@@ -1052,6 +1098,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EstatisticasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ferramentas': {
+      id: '/ferramentas'
+      path: '/ferramentas'
+      fullPath: '/ferramentas'
+      preLoaderRoute: typeof FerramentasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fluxo-caixa': {
       id: '/fluxo-caixa'
       path: '/fluxo-caixa'
@@ -1085,6 +1138,13 @@ declare module '@tanstack/react-router' {
       path: '/laudo'
       fullPath: '/laudo'
       preLoaderRoute: typeof LaudoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modelagem': {
+      id: '/modelagem'
+      path: '/modelagem'
+      fullPath: '/modelagem'
+      preLoaderRoute: typeof ModelagemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modelagem-financeira-2': {
@@ -1675,17 +1735,20 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BalancoRoute: BalancoRoute,
   CalculadorasRoute: CalculadorasRouteWithChildren,
+  CentralRoute: CentralRoute,
   DcfExplicadoRoute: DcfExplicadoRoute,
   DiagnosticoRoute: DiagnosticoRoute,
   DreRoute: DreRoute,
   DreVendasRoute: DreVendasRoute,
   EmpresaRoute: EmpresaRoute,
   EstatisticasRoute: EstatisticasRoute,
+  FerramentasRoute: FerramentasRoute,
   FluxoCaixaRoute: FluxoCaixaRoute,
   FluxoReversoRoute: FluxoReversoRoute,
   IndicadoresRoute: IndicadoresRoute,
   IndicesRoute: IndicesRoute,
   LaudoRoute: LaudoRoute,
+  ModelagemRoute: ModelagemRoute,
   ModelagemFinanceira2Route: ModelagemFinanceira2RouteWithChildren,
   ModelagemSimplificadaRoute: ModelagemSimplificadaRouteWithChildren,
   ModelagemSimplificada3Route: ModelagemSimplificada3Route,

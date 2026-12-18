@@ -13,14 +13,14 @@ export function EtapasIniciais({ pathname }: { pathname: string }) {
   const podeAvancar = proxima?.liberada && etapas[atual]?.concluida;
 
   return (
-    <nav aria-label="Etapas iniciais" className="mb-6 rounded-lg border bg-card p-3">
+    <nav aria-label="Etapas iniciais" className="mb-8 rounded-2xl border bg-card p-4 shadow-sm">
       <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {etapas.map((e) => {
           const ativa = e.url === pathname;
           const conteudo = (
             <>
               <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold ${
                   e.concluida ? "bg-primary text-primary-foreground" : ativa ? "border-2 border-primary text-primary" : "border text-muted-foreground"
                 }`}
               >
@@ -34,7 +34,7 @@ export function EtapasIniciais({ pathname }: { pathname: string }) {
               </span>
             </>
           );
-          const classe = `flex items-center gap-3 rounded-md px-3 py-2 ${ativa ? "bg-secondary" : ""}`;
+          const classe = `flex min-h-24 items-center gap-3 rounded-xl px-3 py-4 motion-safe:transition-colors ${ativa ? "bg-secondary ring-1 ring-primary/20" : ""}`;
           return (
             <li key={e.url} aria-current={ativa ? "step" : undefined}>
               {e.liberada ? (
@@ -51,6 +51,11 @@ export function EtapasIniciais({ pathname }: { pathname: string }) {
           <Button asChild size="sm">
             <Link to={proxima.url}>Próxima etapa: {proxima.titulo} <ArrowRight className="ml-2 h-4 w-4" /></Link>
           </Button>
+        </div>
+      )}
+      {pathname === "/indices" && etapas.every(e => e.concluida) && (
+        <div className="mt-3 flex justify-end border-t pt-3">
+          <Button asChild><Link to="/central">Acessar modelagem e ferramentas <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
         </div>
       )}
     </nav>
