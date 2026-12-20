@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Calculator, Home } from "lucide-react";
+import { Calculator, Home, Tags } from "lucide-react";
 import { useSimples } from "@/lib/simples/store";
+import { usePrecificacao } from "@/lib/precificacao/store";
 
 export const Route = createFileRoute("/calculadoras")({
   component: CalculadorasLayout,
@@ -10,12 +11,13 @@ export const Route = createFileRoute("/calculadoras")({
 const NAV = [
   { url: "/calculadoras", nome: "Início", icone: Home, exato: true },
   { url: "/calculadoras/simples-nacional", nome: "Simples Nacional", icone: Calculator, exato: false },
+  { url: "/calculadoras/precificacao", nome: "Precificação Inteligente", icone: Tags, exato: false },
 ] as const;
 
 function CalculadorasLayout() {
   const [pronto, setPronto] = useState(false);
   useEffect(() => {
-    void Promise.resolve(useSimples.persist.rehydrate()).then(() => setPronto(true));
+    void Promise.all([useSimples.persist.rehydrate(), usePrecificacao.persist.rehydrate()]).then(() => setPronto(true));
   }, []);
   return (
     <div className="via-tool min-h-full min-w-0 bg-via-paper font-[Inter,system-ui,sans-serif] text-via-text">

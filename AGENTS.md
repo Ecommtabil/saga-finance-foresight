@@ -65,10 +65,13 @@
 - Laudo DRE selection is project-scoped and passed explicitly to preview/download; exported CPC 51 rows reuse the screen adapter, while the default gerencial export remains backward-compatible.
 
 ## Financial indicator presentation
-- Keep indicator charts in a browser-safe presentation component consuming existing engines; show one metric at a time with explicit units and literal interpretations, without introducing diagnostic thresholds.
+- Indicator charts consume existing engines in a browser-safe component: one metric at a time, explicit units, no diagnostic thresholds.
 
 ## Modelagem Financeira Básica
-- Basic-mode analyses read only DRE + caixa, dívida total and PL via the pure `src/lib/saga/basico.ts` (tested); never show placeholder balance accounts, and keep unexplained cash movement in one undetailed line.
+- Basic-mode analyses read only DRE + caixa, dívida total and PL via the pure, tested `src/lib/saga/basico.ts`; no placeholder balance accounts, unexplained cash stays in one line.
 
 ## Etapas iniciais
 - Entry order and the sidebar unlock rule live in the pure `src/lib/saga/etapas-iniciais.ts` (tested); sidebar and `EtapasIniciais` stepper both read it so they cannot diverge.
+
+## Precificação Inteligente
+- Cost, price and product-DRE math lives only in the pure, tested `src/lib/precificacao/engine.ts`; UI, Excel, PDF read it.

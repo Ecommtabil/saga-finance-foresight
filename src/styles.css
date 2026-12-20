@@ -349,3 +349,5 @@
 .sn-table td.sn-das { font-weight: 700; color: var(--via-ink); background: #fbf6e6; }
 .sn-table tr.sn-total td.sn-das { background: var(--via-gold); color: var(--via-ink); }
 .sn-chart { width: 100%; min-width: 0; height: 280px; }
+/* Linha expandida (dashboard do produto): ocupa a largura visível, não a da tabela. */
+.via-table td.via-expand { position: static; min-width: 0; max-width: none; padding: 0; text-align: left; white-space: normal; box-shadow: none; background: var(--via-paper); }

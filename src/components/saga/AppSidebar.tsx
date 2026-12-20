@@ -296,7 +296,10 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <MenuLink item={{ title: "Simples Nacional", url: "/calculadoras/simples-nacional", icon: Calculator }} active={pathname.startsWith("/calculadoras")} />
+                <MenuLink item={{ title: "Simples Nacional", url: "/calculadoras/simples-nacional", icon: Calculator }} active={pathname.startsWith("/calculadoras") && !pathname.startsWith("/calculadoras/precificacao")} />
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <MenuLink item={{ title: "Precificação Inteligente", url: "/calculadoras/precificacao", icon: Calculator }} active={pathname.startsWith("/calculadoras/precificacao")} />
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>

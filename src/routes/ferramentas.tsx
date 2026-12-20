@@ -28,6 +28,7 @@ const descricoes: Record<string, string> = {
   "/ncg": "Calcule a necessidade de capital de giro e teste diferentes prazos.",
   "/volatilidade": "Meça a oscilação dos resultados e explore cenários prováveis.",
   "/pvm": "Separe os efeitos de preço, volume e mix na evolução da receita.",
+  "/calculadoras/precificacao": "Forme o custo, defina o preço de venda e veja a DRE de cada produto.",
 };
 
 function Ferramentas() {
@@ -39,7 +40,7 @@ function Ferramentas() {
     { titulo: "Orçamento e Planejamento", itens: ORCAMENTO },
     { titulo: "Modelagens independentes", itens: MODELAGEM_BASICA },
     { titulo: "Análise de Viabilidade", itens: NAV_VIABILIDADE.map(item => ({ ...item, title: item.title === "Início" ? "Visão geral da Viabilidade" : item.title })) },
-    { titulo: "Calculadoras", itens: [{ title: "Simples Nacional", url: "/calculadoras/simples-nacional", icon: Calculator }] },
+    { titulo: "Calculadoras", itens: [{ title: "Simples Nacional", url: "/calculadoras/simples-nacional", icon: Calculator }, { title: "Precificação Inteligente", url: "/calculadoras/precificacao", icon: Calculator }] },
   ];
   return <div className="mx-auto max-w-6xl space-y-8">
     <div><Link to="/central" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Central de trabalho</Link>

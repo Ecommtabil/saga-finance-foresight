@@ -44,6 +44,7 @@ import { Route as ValuationRouteImport } from './routes/valuation'
 import { Route as ViabilidadeRouteImport } from './routes/viabilidade'
 import { Route as VolatilidadeRouteImport } from './routes/volatilidade'
 import { Route as CalculadorasIndexRouteImport } from './routes/calculadoras.index'
+import { Route as CalculadorasPrecificacaoRouteImport } from './routes/calculadoras.precificacao'
 import { Route as ModelagemFinanceira2IndexRouteImport } from './routes/modelagem-financeira-2.index'
 import { Route as ModelagemFinanceira2ModeloIdRouteImport } from './routes/modelagem-financeira-2.$modeloId'
 import { Route as ModelagemFinanceira2ImportarRouteImport } from './routes/modelagem-financeira-2.importar'
@@ -262,6 +263,12 @@ const CalculadorasIndexRoute = CalculadorasIndexRouteImport.update({
   path: '/',
   getParentRoute: () => CalculadorasRoute,
 } as any)
+const CalculadorasPrecificacaoRoute =
+  CalculadorasPrecificacaoRouteImport.update({
+    id: '/precificacao',
+    path: '/precificacao',
+    getParentRoute: () => CalculadorasRoute,
+  } as any)
 const ModelagemFinanceira2IndexRoute =
   ModelagemFinanceira2IndexRouteImport.update({
     id: '/',
@@ -541,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/valuation': typeof ValuationRoute
   '/viabilidade': typeof ViabilidadeRouteWithChildren
   '/volatilidade': typeof VolatilidadeRoute
+  '/calculadoras/precificacao': typeof CalculadorasPrecificacaoRoute
   '/modelagem-financeira-2/$modeloId': typeof ModelagemFinanceira2ModeloIdRoute
   '/modelagem-financeira-2/importar': typeof ModelagemFinanceira2ImportarRoute
   '/modelagem-financeira-2/novo': typeof ModelagemFinanceira2NovoRoute
@@ -614,6 +622,7 @@ export interface FileRoutesByTo {
   '/upload': typeof UploadRoute
   '/valuation': typeof ValuationRoute
   '/volatilidade': typeof VolatilidadeRoute
+  '/calculadoras/precificacao': typeof CalculadorasPrecificacaoRoute
   '/modelagem-financeira-2/$modeloId': typeof ModelagemFinanceira2ModeloIdRoute
   '/modelagem-financeira-2/importar': typeof ModelagemFinanceira2ImportarRoute
   '/modelagem-financeira-2/novo': typeof ModelagemFinanceira2NovoRoute
@@ -695,6 +704,7 @@ export interface FileRoutesById {
   '/valuation': typeof ValuationRoute
   '/viabilidade': typeof ViabilidadeRouteWithChildren
   '/volatilidade': typeof VolatilidadeRoute
+  '/calculadoras/precificacao': typeof CalculadorasPrecificacaoRoute
   '/modelagem-financeira-2/$modeloId': typeof ModelagemFinanceira2ModeloIdRoute
   '/modelagem-financeira-2/importar': typeof ModelagemFinanceira2ImportarRoute
   '/modelagem-financeira-2/novo': typeof ModelagemFinanceira2NovoRoute
@@ -776,6 +786,7 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/viabilidade'
     | '/volatilidade'
+    | '/calculadoras/precificacao'
     | '/modelagem-financeira-2/$modeloId'
     | '/modelagem-financeira-2/importar'
     | '/modelagem-financeira-2/novo'
@@ -849,6 +860,7 @@ export interface FileRouteTypes {
     | '/upload'
     | '/valuation'
     | '/volatilidade'
+    | '/calculadoras/precificacao'
     | '/modelagem-financeira-2/$modeloId'
     | '/modelagem-financeira-2/importar'
     | '/modelagem-financeira-2/novo'
@@ -929,6 +941,7 @@ export interface FileRouteTypes {
     | '/valuation'
     | '/viabilidade'
     | '/volatilidade'
+    | '/calculadoras/precificacao'
     | '/modelagem-financeira-2/$modeloId'
     | '/modelagem-financeira-2/importar'
     | '/modelagem-financeira-2/novo'
@@ -1259,6 +1272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalculadorasIndexRouteImport
       parentRoute: typeof CalculadorasRoute
     }
+    '/calculadoras/precificacao': {
+      id: '/calculadoras/precificacao'
+      path: '/precificacao'
+      fullPath: '/calculadoras/precificacao'
+      preLoaderRoute: typeof CalculadorasPrecificacaoRouteImport
+      parentRoute: typeof CalculadorasRoute
+    }
     '/modelagem-financeira-2/': {
       id: '/modelagem-financeira-2/'
       path: '/'
@@ -1577,12 +1597,14 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface CalculadorasRouteChildren {
+  CalculadorasPrecificacaoRoute: typeof CalculadorasPrecificacaoRoute
   CalculadorasIndexRoute: typeof CalculadorasIndexRoute
   CalculadorasSimplesNacionalEmpresaIdRoute: typeof CalculadorasSimplesNacionalEmpresaIdRoute
   CalculadorasSimplesNacionalIndexRoute: typeof CalculadorasSimplesNacionalIndexRoute
 }
 
 const CalculadorasRouteChildren: CalculadorasRouteChildren = {
+  CalculadorasPrecificacaoRoute: CalculadorasPrecificacaoRoute,
   CalculadorasIndexRoute: CalculadorasIndexRoute,
   CalculadorasSimplesNacionalEmpresaIdRoute:
     CalculadorasSimplesNacionalEmpresaIdRoute,
