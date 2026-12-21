@@ -8,3 +8,5 @@
 - [x] Motor de custo, preço e DRE do produto com testes.
 - [x] Telas com três abas, importação por Excel e relatórios em PDF.
 - [x] Conferido no navegador (computador e celular), com Excel e PDFs gerados.
+- [x] Impostos por regime tributário, checkboxes do que compõe o custo e preço de mercado × sugerido.
+- [x] Relatório de produtos dentro, acima e abaixo da margem conferido no navegador (tela, PDF e Excel).

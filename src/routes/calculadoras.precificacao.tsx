@@ -2,28 +2,31 @@ import { useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, FileDown, FileSpreadsheet, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { NOME_REGIME, REGIMES, SUGESTAO_REGIME, empresaPadrao, type Regime } from "@/lib/precificacao/engine";
+import { CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, NOTA_REGIME, REGIMES, empresaPadrao, impostosVendaEmpresa, sugestaoRegime, type Regime } from "@/lib/precificacao/engine";
 import { gerarPlanilha, lerPlanilha, mesclarProdutos, produtosExemplo } from "@/lib/precificacao/excel";
 import { gerarPdfPrecificacao, type TipoRelatorio } from "@/lib/precificacao/pdf";
-import { nomeArquivoPreco } from "@/lib/precificacao/cores";
+import { nomeArquivoPreco, pct2 } from "@/lib/precificacao/cores";
 import { usePrecificacao } from "@/lib/precificacao/store";
 import { mascaraCnpj } from "@/lib/simples/store";
 import { baixarArquivo } from "@/lib/ncg/download";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CAMPO_GRANDE, CampoNum } from "@/components/precificacao/ui";
 import { CustoTab } from "@/components/precificacao/CustoTab";
 import { PrecoTab } from "@/components/precificacao/PrecoTab";
+import { MargemTab } from "@/components/precificacao/MargemTab";
 import { DreTab, useProdutoDre } from "@/components/precificacao/DreTab";
 
 const ABAS = [
   { id: "custo", nome: "1. Formação do custo", relatorio: "custos", pdf: "Custos" },
   { id: "preco", nome: "2. Precificação", relatorio: "precos", pdf: "Precos" },
   { id: "dre", nome: "3. DRE do produto", relatorio: "dre", pdf: "DRE" },
+  { id: "margem", nome: "4. Análise de margem", relatorio: "margens", pdf: "Margens" },
 ] as const satisfies ReadonlyArray<{ id: string; nome: string; relatorio: TipoRelatorio; pdf: string }>;
 type Aba = (typeof ABAS)[number]["id"];
 
 const TITULO = "Precificação Inteligente | Ecommtabil";
-const DESC = "Forme o custo, defina o preço de venda e analise a DRE de cada produto, com importação por Excel e relatórios em PDF.";
+const DESC = "Forme o custo, calcule o preço sugerido com os impostos do regime, compare com o preço de mercado e analise a DRE de cada produto.";
 
 export const Route = createFileRoute("/calculadoras/precificacao")({
   validateSearch: (s: Record<string, unknown>): { aba?: Aba } => {
@@ -81,7 +84,8 @@ function Precificacao() {
     });
     baixarArquivo(blob, nomeArquivoPreco(empresa.razaoSocial, atual.pdf, "pdf"));
   };
-  const trocarRegime = (regime: Regime) => definirEmpresa({ regime, ...SUGESTAO_REGIME[regime] });
+  const trocarRegime = (regime: Regime) => definirEmpresa({ regime, ...sugestaoRegime(regime) });
+  const impostos = impostosVendaEmpresa(empresa);
 
   return (
     <div className="space-y-6">
@@ -93,7 +97,7 @@ function Precificacao() {
 
       <section aria-labelledby="empresa-titulo" className="rounded-xl border border-via-border bg-via-surface p-4 shadow-[var(--via-shadow)]">
         <h2 id="empresa-titulo" className="mb-3 text-sm font-semibold text-via-ink">Cadastro da empresa</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_0.9fr_1.5fr]">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           <label className="min-w-0 text-[11px] font-medium text-via-muted">Razão social
             <input value={empresa.razaoSocial} onChange={(ev) => definirEmpresa({ razaoSocial: ev.target.value })} placeholder="Nome da empresa" className={`${CAMPO_GRANDE} mt-1 block w-full`} />
           </label>
@@ -107,23 +111,38 @@ function Precificacao() {
               <SelectContent>{REGIMES.map((r) => <SelectItem key={r} value={r}>{NOME_REGIME[r]}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <label className="min-w-0 text-[11px] font-medium text-via-muted">Impostos sobre vendas (%)
-            <CampoNum rotulo="Impostos sobre vendas padrão" casas={1} grande valor={empresa.impostoVendaPadrao} onChange={(v) => definirEmpresa({ impostoVendaPadrao: v ?? 0 })} className="mt-1 block w-full" />
-          </label>
-          <fieldset className="min-w-0 text-[11px] font-medium text-via-muted">
-            <legend>Impostos da compra na formação do custo</legend>
-            <div className="mt-1 grid grid-cols-2 gap-1 rounded-md border border-via-border bg-via-sub p-1">
-              {([[true, "Incluir"], [false, "Excluir"]] as const).map(([v, n]) => (
-                <button key={n} type="button" aria-pressed={empresa.impostosNoCusto === v} onClick={() => definirEmpresa({ impostosNoCusto: v })}
-                  className={`h-7 rounded text-xs font-semibold transition-colors ${empresa.impostosNoCusto === v ? "bg-via-ink text-via-on-ink" : "text-via-muted hover:text-via-ink"}`}>{n}</button>
+        </div>
+
+        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <fieldset className="min-w-0 rounded-lg border border-via-border p-3">
+            <legend className="px-1 text-xs font-semibold text-via-ink">Impostos sobre a venda — {NOME_REGIME[empresa.regime]}</legend>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {CAMPOS_REGIME[empresa.regime].map((c) => (
+                <label key={c.chave} className={`min-w-0 text-[11px] font-medium text-via-muted ${c.tipo === "moeda" || c.chave === "outros" || c.chave === "das" ? "col-span-2" : ""}`}>{c.rotulo}
+                  <CampoNum rotulo={c.rotulo} casas={2} grande valor={empresa.impostosVenda[c.chave] ?? 0} placeholder="0,00"
+                    onChange={(v) => definirEmpresa({ impostosVenda: { ...empresa.impostosVenda, [c.chave]: v ?? 0 } })} className="mt-1 block w-full" />
+                </label>
               ))}
             </div>
+            <p className="mt-3 text-sm text-via-ink">Total sobre a venda: <b className="tabular-nums" data-testid="total-impostos-venda">{pct2(impostos.total)}</b></p>
+            <p className="mt-1 text-xs text-via-muted">{NOTA_REGIME[empresa.regime]}</p>
+          </fieldset>
+
+          <fieldset className="min-w-0 rounded-lg border border-via-border p-3">
+            <legend className="px-1 text-xs font-semibold text-via-ink">O que compõe o custo do produto</legend>
+            <div className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+              <label className="flex items-center gap-2 text-sm text-via-muted"><Checkbox checked disabled aria-label="Mercadoria / insumos" />Mercadoria / insumos (sempre)</label>
+              {ITENS_CUSTO.map((i) => (
+                <label key={i.chave} className="flex items-center gap-2 text-sm text-via-ink">
+                  <Checkbox checked={empresa.compoeCusto[i.chave]} onCheckedChange={(v) => definirEmpresa({ compoeCusto: { ...empresa.compoeCusto, [i.chave]: v === true } })} />
+                  {i.rotulo}
+                </label>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-via-muted">Imposto da compra desmarcado é tratado como crédito recuperável e sai do custo. Os demais itens desmarcados ficam fora do custo e do preço.</p>
           </fieldset>
         </div>
-        <p className="mt-3 text-xs text-via-muted">
-          {empresa.impostosNoCusto ? "Os impostos pagos na compra ficam no custo do produto." : "Os impostos pagos na compra saem do custo, por serem créditos recuperáveis."}
-          {" "}Ao trocar o regime, a alíquota e esta opção recebem uma sugestão inicial — ajuste conforme a empresa.
-        </p>
+        <p className="mt-3 text-xs text-via-muted">Ao trocar o regime, os impostos e a composição do custo recebem uma sugestão inicial — ajuste conforme a empresa.</p>
       </section>
 
       <div className="flex flex-wrap gap-2">
@@ -157,6 +176,7 @@ function Precificacao() {
             {aba === "custo" && <CustoTab />}
             {aba === "preco" && <PrecoTab />}
             {aba === "dre" && <DreTab />}
+            {aba === "margem" && <MargemTab />}
           </div>
         </>
       )}

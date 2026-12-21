@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { calcularCusto, calcularDre, calcularPreco, empresaPadrao, produtoVazio, type EmpresaPreco, type Produto } from "./engine";
+import { analisarMargem, calcularCusto, calcularDre, calcularPreco, empresaPadrao, impostosVendaEmpresa, normalizarEmpresa, normalizarProduto, produtoVazio, relatorioMargens, sugestaoRegime, type EmpresaPreco, type Produto, type Regime } from "./engine";
 import { gerarPlanilha, lerNumero, lerPlanilha, lerRegime, mesclarProdutos } from "./excel";
 
-const empresa = (x: Partial<EmpresaPreco> = {}): EmpresaPreco => ({ ...empresaPadrao(), impostoVendaPadrao: 10, impostosNoCusto: true, ...x });
+const empresa = (x: Partial<EmpresaPreco> = {}): EmpresaPreco => ({ ...empresaPadrao(), impostosVenda: { das: 10 }, ...x });
+const doRegime = (regime: Regime): EmpresaPreco => ({ ...empresaPadrao(), regime, ...sugestaoRegime(regime) });
+const semImpostos = { ...empresaPadrao().compoeCusto, icms: false, pisCofins: false, ipi: false };
 const produto = (x: Partial<Produto> = {}): Produto => ({
-  ...produtoVazio("p1"), nome: "Teste", aquisicao: 40, impostoCompraPct: 10, freteCompra: 5, embalagem: 2, maoDeObra: 2, outrosCustos: 1,
+  ...produtoVazio("p1"), nome: "Teste", aquisicao: 40, icmsCompraPct: 10, freteCompra: 5, embalagem: 2, maoDeObra: 2, outrosCustos: 1,
   comissaoPct: 5, taxasPct: 5, freteVendaPct: 0, despesaFixaPct: 10, margemPct: 20, ...x,
 });
 
@@ -13,19 +15,58 @@ describe("custo", () => {
     const c = calcularCusto(produto(), empresa());
     expect(c.custoUnitario).toBeCloseTo(50, 10);
     expect(c.creditoExcluido).toBe(0);
-    expect(c.componentes.find((x) => x.chave === "impostos")?.valor).toBeCloseTo(4, 10);
+    expect(c.componentes.find((x) => x.chave === "icms")?.valor).toBeCloseTo(4, 10);
   });
   it("exclui os impostos da compra do custo", () => {
-    const c = calcularCusto(produto(), empresa({ impostosNoCusto: false }));
+    const c = calcularCusto(produto(), empresa({ compoeCusto: semImpostos }));
     expect(c.custoUnitario).toBeCloseTo(46, 10);
     expect(c.creditoExcluido).toBeCloseTo(4, 10);
     expect(c.custoBruto).toBeCloseTo(50, 10);
-    expect(c.componentes.some((x) => x.chave === "impostos")).toBe(false);
+    expect(c.componentes.some((x) => x.chave === "icms")).toBe(false);
+    expect(c.excluidos.map((x) => x.chave)).toEqual(["icms"]);
   });
   it("componentes somam o custo unitário", () => {
     const c = calcularCusto(produto(), empresa());
     expect(c.componentes.reduce((s, x) => s + x.valor, 0)).toBeCloseTo(c.custoUnitario, 10);
     expect(c.componentes.reduce((s, x) => s + x.pct, 0)).toBeCloseTo(100, 8);
+  });
+  it("só os itens marcados compõem o custo", () => {
+    const c = calcularCusto(produto(), empresa({ compoeCusto: { ...empresaPadrao().compoeCusto, frete: false, embalagem: false } }));
+    expect(c.custoUnitario).toBeCloseTo(43, 10);
+    expect(c.foraDoCusto).toBeCloseTo(7, 10);
+    expect(c.creditoExcluido).toBe(0);
+    expect(c.custoBruto).toBeCloseTo(50, 10);
+  });
+  it("separa ICMS, PIS/COFINS e IPI da compra", () => {
+    const c = calcularCusto(produto({ icmsCompraPct: 10, pisCofinsCompraPct: 5, ipiCompraPct: 5 }), doRegime("real"));
+    // Lucro Real: ICMS (4) e PIS/COFINS (2) são crédito; IPI (2) fica no custo.
+    expect(c.creditoExcluido).toBeCloseTo(6, 10);
+    expect(c.custoUnitario).toBeCloseTo(44, 10);
+  });
+});
+
+describe("impostos por regime", () => {
+  it("soma os tributos de cada regime", () => {
+    expect(impostosVendaEmpresa(doRegime("simples")).total).toBeCloseTo(6, 10);
+    expect(impostosVendaEmpresa(doRegime("presumido")).total).toBeCloseTo(18 + 0.65 + 3 + 1.2 + 1.08, 10);
+    expect(impostosVendaEmpresa(doRegime("real")).total).toBeCloseTo(18 + 1.65 + 7.6, 10);
+    expect(impostosVendaEmpresa(doRegime("real")).itens.map((i) => i.chave)).toEqual(["icms", "pis", "cofins"]);
+  });
+  it("MEI converte o DAS fixo em percentual do faturamento", () => {
+    const e = { ...doRegime("mei"), impostosVenda: { dasMensal: 80, faturamentoMensal: 8000, outros: 0.5 } };
+    expect(impostosVendaEmpresa(e).total).toBeCloseTo(1.5, 10);
+    expect(impostosVendaEmpresa(doRegime("mei")).total).toBe(0);
+  });
+  it("crédito na compra segue o regime", () => {
+    expect(doRegime("simples").compoeCusto).toMatchObject({ icms: true, pisCofins: true });
+    expect(doRegime("presumido").compoeCusto).toMatchObject({ icms: false, pisCofins: true });
+    expect(doRegime("real").compoeCusto).toMatchObject({ icms: false, pisCofins: false, ipi: true });
+  });
+  it("converte dados do formato antigo sem mudar o resultado", () => {
+    const e = normalizarEmpresa({ razaoSocial: "X", regime: "presumido", impostosNoCusto: false, impostoVendaPadrao: 16 });
+    expect(impostosVendaEmpresa(e).total).toBeCloseTo(16, 10);
+    expect(e.compoeCusto).toMatchObject({ icms: false, pisCofins: false, ipi: false, frete: true });
+    expect(normalizarProduto({ id: "a", impostoCompraPct: 12 }).icmsCompraPct).toBe(12);
   });
 });
 
@@ -45,7 +86,7 @@ describe("preço", () => {
   });
   it("preço praticado define a margem real", () => {
     const r = calcularPreco(produto({ precoPraticado: 80 }), empresa());
-    expect(r.origem).toBe("praticado");
+    expect(r.origem).toBe("mercado");
     expect(r.lucroUnitario).toBeCloseTo(80 - 50 - 80 * 0.3, 10);
     expect(r.margemReal).toBeCloseTo(7.5, 10);
     expect(r.alertas.some((a) => a.includes("abaixo do sugerido"))).toBe(true);
@@ -60,6 +101,33 @@ describe("preço", () => {
     const r = calcularPreco(produto({ margemPct: 80 }), empresa());
     expect(r.precoSugerido).toBeNull();
     expect(r.precoEmUso).toBeNull();
+  });
+});
+
+describe("produtos dentro, acima e abaixo da margem", () => {
+  // custo 50, encargos 30%, margem desejada 20% → sugerido 100
+  it("classifica pela margem obtida no preço de mercado", () => {
+    expect(analisarMargem(produto({ precoPraticado: 100 }), empresa())).toMatchObject({ situacao: "dentro", precoSugerido: 100 });
+    const abaixo = analisarMargem(produto({ precoPraticado: 80 }), empresa());
+    expect(abaixo.situacao).toBe("abaixo");
+    expect(abaixo.margemMercado).toBeCloseTo(7.5, 10);
+    expect(abaixo.diferencaPp).toBeCloseTo(-12.5, 10);
+    expect(abaixo.diferencaPreco).toBeCloseTo(-20, 10);
+    const acima = analisarMargem(produto({ precoPraticado: 125 }), empresa());
+    expect(acima.situacao).toBe("acima");
+    expect(acima.margemMercado).toBeCloseTo(30, 10);
+  });
+  it("a tolerância define a faixa dentro da margem", () => {
+    // 97: margem 18,45% → 1,55 p.p. abaixo
+    expect(analisarMargem(produto({ precoPraticado: 97 }), empresa({ toleranciaMargemPp: 2 })).situacao).toBe("dentro");
+    expect(analisarMargem(produto({ precoPraticado: 97 }), empresa({ toleranciaMargemPp: 1 })).situacao).toBe("abaixo");
+  });
+  it("sem preço de mercado não classifica, mas calcula o sugerido", () => {
+    expect(analisarMargem(produto(), empresa())).toMatchObject({ situacao: "semPreco", precoSugerido: 100, precoMercado: null });
+  });
+  it("conta os produtos por situação", () => {
+    const r = relatorioMargens([produto({ precoPraticado: 80 }), produto({ precoPraticado: 100 }), produto({ precoPraticado: 125 }), produto()], empresa());
+    expect(r.contagem).toEqual({ abaixo: 1, dentro: 1, acima: 1, semPreco: 1 });
   });
 });
 
@@ -93,11 +161,13 @@ describe("planilha", () => {
   });
   it("exporta e reimporta os mesmos dados", async () => {
     const p = produto({ codigo: "A1", impostoVendaPct: null, precoPraticado: 99.9, quantidade: 12 });
-    const blob = await gerarPlanilha(empresa({ razaoSocial: "Loja X", regime: "real", impostosNoCusto: false }), [p]);
+    const blob = await gerarPlanilha({ ...doRegime("real"), razaoSocial: "Loja X", impostosVenda: { ...doRegime("real").impostosVenda, icms: 12 }, compoeCusto: { ...doRegime("real").compoeCusto, frete: false }, toleranciaMargemPp: 3 }, [p]);
     const lido = await lerPlanilha(await blob.arrayBuffer());
     const { id: _id, ...esperado } = p;
     expect(lido.produtos).toEqual([esperado]);
-    expect(lido.empresa).toMatchObject({ razaoSocial: "Loja X", regime: "real", impostosNoCusto: false, impostoVendaPadrao: 10 });
+    expect(lido.empresa).toMatchObject({ razaoSocial: "Loja X", regime: "real", toleranciaMargemPp: 3 });
+    expect(lido.empresa?.impostosVenda).toMatchObject({ icms: 12, pis: 1.65, cofins: 7.6 });
+    expect(lido.empresa?.compoeCusto).toMatchObject({ icms: false, pisCofins: false, frete: false, embalagem: true });
   });
   it("mescla pelo código e adiciona os novos", () => {
     const { id: _a, ...igual } = produto({ codigo: "A1", aquisicao: 99 });

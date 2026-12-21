@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { empresaPadrao, produtoVazio, type EmpresaPreco, type Produto } from "./engine";
+import { empresaPadrao, normalizarEmpresa, normalizarProduto, produtoVazio, type EmpresaPreco, type Produto } from "./engine";
 
 export interface OperacaoSalva { produtoId: string | null; preco: number | null; descontoPct: number }
 
@@ -48,8 +48,8 @@ export const usePrecificacao = create<EstadoPreco>()(
         const p = (persistido ?? {}) as Partial<EstadoPreco>;
         return {
           ...atual, ...p,
-          empresa: { ...empresaPadrao(), ...(p.empresa ?? {}) },
-          produtos: (p.produtos ?? []).map((x) => ({ ...produtoVazio(x.id), ...x })),
+          empresa: normalizarEmpresa(p.empresa),
+          produtos: (p.produtos ?? []).map(normalizarProduto),
           operacao: { ...atual.operacao, ...(p.operacao ?? {}) },
         };
       },

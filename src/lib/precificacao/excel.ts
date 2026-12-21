@@ -1,4 +1,4 @@
-import { NOME_REGIME, REGIMES, produtoVazio, type EmpresaPreco, type Produto, type Regime } from "./engine";
+import { CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, REGIMES, normalizarEmpresa, produtoVazio, type EmpresaPreco, type Produto, type Regime } from "./engine";
 
 type Tipo = "texto" | "moeda" | "pct" | "num";
 interface Coluna { chave: keyof Produto; titulo: string; tipo: Tipo; aliases: string[] }
@@ -10,7 +10,9 @@ export const COLUNAS: Coluna[] = [
   { chave: "categoria", titulo: "Categoria", tipo: "texto", aliases: ["categoria", "grupo"] },
   { chave: "unidade", titulo: "Unidade", tipo: "texto", aliases: ["unidade", "un"] },
   { chave: "aquisicao", titulo: "Custo de aquisição (R$)", tipo: "moeda", aliases: ["custo de aquisicao", "aquisicao", "valor de compra", "materia prima"] },
-  { chave: "impostoCompraPct", titulo: "Impostos na compra (%)", tipo: "pct", aliases: ["impostos na compra", "imposto compra", "credito de impostos"] },
+  { chave: "icmsCompraPct", titulo: "ICMS na compra (%)", tipo: "pct", aliases: ["icms compra", "impostos na compra", "imposto compra", "credito de impostos"] },
+  { chave: "pisCofinsCompraPct", titulo: "PIS/COFINS na compra (%)", tipo: "pct", aliases: ["pis cofins compra", "pis e cofins na compra"] },
+  { chave: "ipiCompraPct", titulo: "IPI na compra (%)", tipo: "pct", aliases: ["ipi compra"] },
   { chave: "freteCompra", titulo: "Frete de compra (R$)", tipo: "moeda", aliases: ["frete de compra", "frete compra"] },
   { chave: "embalagem", titulo: "Embalagem (R$)", tipo: "moeda", aliases: ["embalagem"] },
   { chave: "maoDeObra", titulo: "Mão de obra (R$)", tipo: "moeda", aliases: ["mao de obra"] },
@@ -21,7 +23,7 @@ export const COLUNAS: Coluna[] = [
   { chave: "freteVendaPct", titulo: "Frete de venda (%)", tipo: "pct", aliases: ["frete de venda", "frete venda"] },
   { chave: "despesaFixaPct", titulo: "Despesas fixas (%)", tipo: "pct", aliases: ["despesas fixas", "despesa fixa"] },
   { chave: "margemPct", titulo: "Margem desejada (%)", tipo: "pct", aliases: ["margem desejada", "margem", "lucro desejado"] },
-  { chave: "precoPraticado", titulo: "Preço praticado (R$)", tipo: "moeda", aliases: ["preco praticado", "preco de venda", "preco"] },
+  { chave: "precoPraticado", titulo: "Preço de mercado (R$)", tipo: "moeda", aliases: ["preco de mercado", "preco mercado", "preco de venda a mercado", "preco praticado", "preco de venda", "preco"] },
   { chave: "quantidade", titulo: "Quantidade (DRE)", tipo: "num", aliases: ["quantidade", "qtd", "qtde"] },
 ];
 
@@ -39,11 +41,14 @@ export function lerNumero(v: unknown): number | null {
 }
 
 const EXEMPLOS: Array<Partial<Produto>> = [
-  { codigo: "P001", nome: "Camiseta básica", categoria: "Vestuário", unidade: "un", aquisicao: 28, impostoCompraPct: 12, freteCompra: 1.5, embalagem: 0.8, maoDeObra: 0, outrosCustos: 0.5, comissaoPct: 3, taxasPct: 4, freteVendaPct: 5, despesaFixaPct: 12, margemPct: 15, precoPraticado: 69.9, quantidade: 100 },
-  { codigo: "P002", nome: "Caneca personalizada", categoria: "Presentes", unidade: "un", aquisicao: 9.5, impostoCompraPct: 18, freteCompra: 0.6, embalagem: 1.2, maoDeObra: 2.5, outrosCustos: 0.3, comissaoPct: 0, taxasPct: 16, freteVendaPct: 8, despesaFixaPct: 10, margemPct: 20, quantidade: 250 },
-  { codigo: "P003", nome: "Kit organizador", categoria: "Casa", unidade: "kit", aquisicao: 42, impostoCompraPct: 18, freteCompra: 3, embalagem: 2, maoDeObra: 1.5, outrosCustos: 0, impostoVendaPct: 8.5, comissaoPct: 5, taxasPct: 3.5, freteVendaPct: 4, despesaFixaPct: 12, margemPct: 18, precoPraticado: 119, quantidade: 60 },
+  { codigo: "P001", nome: "Camiseta básica", categoria: "Vestuário", unidade: "un", aquisicao: 28, icmsCompraPct: 12, pisCofinsCompraPct: 0, freteCompra: 1.5, embalagem: 0.8, maoDeObra: 0, outrosCustos: 0.5, comissaoPct: 3, taxasPct: 4, freteVendaPct: 5, despesaFixaPct: 12, margemPct: 15, precoPraticado: 69.9, quantidade: 100 },
+  { codigo: "P002", nome: "Caneca personalizada", categoria: "Presentes", unidade: "un", aquisicao: 9.5, icmsCompraPct: 18, freteCompra: 0.6, embalagem: 1.2, maoDeObra: 2.5, outrosCustos: 0.3, comissaoPct: 0, taxasPct: 16, freteVendaPct: 8, despesaFixaPct: 10, margemPct: 20, precoPraticado: 32.9, quantidade: 250 },
+  { codigo: "P003", nome: "Kit organizador", categoria: "Casa", unidade: "kit", aquisicao: 42, icmsCompraPct: 18, ipiCompraPct: 5, freteCompra: 3, embalagem: 2, maoDeObra: 1.5, outrosCustos: 0, impostoVendaPct: 8.5, comissaoPct: 5, taxasPct: 3.5, freteVendaPct: 4, despesaFixaPct: 12, margemPct: 18, precoPraticado: 119, quantidade: 60 },
 ];
 export const produtosExemplo = (novoId: () => string): Produto[] => EXEMPLOS.map((x) => ({ ...produtoVazio(novoId()), ...x }));
+
+const PREFIXO_VENDA = "Venda — ";
+const PREFIXO_CUSTO = "Compõe o custo — ";
 
 type Cel = { v?: unknown; t?: string; z?: string; s?: Record<string, unknown> };
 const HEAD = { fill: { fgColor: { rgb: "0F2A44" } }, font: { bold: true, color: { rgb: "FFFFFF" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
@@ -68,20 +73,22 @@ export async function gerarPlanilha(empresa: EmpresaPreco, produtos: Produto[]):
     ["Razão social", empresa.razaoSocial],
     ["CNPJ", empresa.cnpj],
     ["Regime tributário", NOME_REGIME[empresa.regime]],
-    ["Impostos na formação do custo", empresa.impostosNoCusto ? "Incluir" : "Excluir"],
-    ["Impostos sobre vendas padrão (%)", empresa.impostoVendaPadrao],
+    ...CAMPOS_REGIME[empresa.regime].map((c): [string, number] => [`${PREFIXO_VENDA}${c.rotulo}`, empresa.impostosVenda[c.chave] ?? 0]),
+    ...ITENS_CUSTO.map((i): [string, string] => [`${PREFIXO_CUSTO}${i.rotulo}`, empresa.compoeCusto[i.chave] ? "Sim" : "Não"]),
+    ["Tolerância da margem (p.p.)", empresa.toleranciaMargemPp],
   ]);
   (wsE["A1"] as Cel).s = HEAD; (wsE["B1"] as Cel).s = HEAD;
-  wsE["!cols"] = [{ wch: 36 }, { wch: 36 }];
+  wsE["!cols"] = [{ wch: 48 }, { wch: 30 }];
   const ajuda = XLSX.utils.aoa_to_sheet([
     ["Como preencher"],
     ["Uma linha por produto na aba Produtos. A mesma planilha alimenta Custo, Precificação e DRE do produto."],
     ["Valores em reais por unidade. Percentuais em número: 18 significa 18%."],
-    ["Impostos na compra (%): parcela do custo de aquisição que é imposto (ICMS, PIS/COFINS, IPI)."],
-    ["Impostos sobre venda (%): deixe em branco para usar o padrão da empresa."],
-    ["Preço praticado: deixe em branco para usar o preço sugerido pela margem desejada."],
-    ["Regime tributário: Simples Nacional, MEI, Lucro Presumido ou Lucro Real."],
-    ["Impostos na formação do custo: Incluir (imposto da compra fica no custo) ou Excluir (crédito recuperável)."],
+    ["ICMS, PIS/COFINS e IPI na compra (%): parcela do custo de aquisição que é cada imposto."],
+    ["Impostos sobre venda (%): deixe em branco para usar os impostos do regime, informados na aba Empresa."],
+    ["Preço de mercado: preço de venda praticado no mercado. O sistema calcula o preço sugerido e compara as margens."],
+    ["Aba Empresa — Regime tributário: Simples Nacional, MEI, Lucro Presumido ou Lucro Real. As linhas \"Venda —\" mudam conforme o regime."],
+    ["Aba Empresa — Compõe o custo: Sim ou Não para cada item. Imposto da compra com Não é tratado como crédito recuperável."],
+    ["Aba Empresa — Tolerância da margem: diferença, em pontos percentuais, ainda considerada dentro da margem desejada."],
     ["Ao importar, produtos com o mesmo código (ou o mesmo nome) são atualizados; os demais são adicionados."],
   ]);
   ajuda["!cols"] = [{ wch: 110 }];
@@ -144,18 +151,39 @@ export async function lerPlanilha(dados: ArrayBuffer): Promise<LeituraPlanilha> 
   const nomeEmpresa = nomes.find((n) => normalizar(n) === "empresa");
   const wsE = nomeEmpresa ? wb.Sheets[nomeEmpresa] : undefined;
   if (wsE) {
-    empresa = {};
+    const bruto: Record<string, unknown> = {};
+    const venda: Record<string, number> = {};
+    const custo: Record<string, boolean> = {};
+    const chaveVenda = new Map(REGIMES.flatMap((r) => CAMPOS_REGIME[r].map((c) => [normalizar(`${PREFIXO_VENDA}${c.rotulo}`), c.chave] as const)));
+    const chaveCusto = new Map(ITENS_CUSTO.map((i) => [normalizar(`${PREFIXO_CUSTO}${i.rotulo}`), i.chave] as const));
     for (const l of XLSX.utils.sheet_to_json<unknown[]>(wsE, { header: 1, raw: true, defval: null })) {
       const k = normalizar(l[0]); const v = l[1];
       if (v === null || v === undefined || String(v).trim() === "") continue;
-      if (k === "razao social") empresa.razaoSocial = String(v).trim();
-      else if (k === "cnpj") empresa.cnpj = String(v).trim();
+      const n = lerNumero(v);
+      const sim = ["sim", "s", "x", "incluir", "inc", "true", "1"].includes(normalizar(v));
+      const cv = chaveVenda.get(k), cc = chaveCusto.get(k);
+      if (k === "razao social") bruto["razaoSocial"] = String(v).trim();
+      else if (k === "cnpj") bruto["cnpj"] = String(v).trim();
       else if (k.startsWith("regime")) {
         const r = lerRegime(v);
-        if (r) empresa.regime = r; else avisos.push(`Regime tributário "${String(v)}" não reconhecido.`);
-      } else if (k.startsWith("impostos na formacao")) empresa.impostosNoCusto = normalizar(v).startsWith("inc") || normalizar(v) === "sim";
-      else if (k.startsWith("impostos sobre vendas")) { const n = lerNumero(v); if (n !== null && n >= 0) empresa.impostoVendaPadrao = n; }
+        if (r) bruto["regime"] = r; else avisos.push(`Regime tributário "${String(v)}" não reconhecido.`);
+      } else if (cv) { if (n !== null && n >= 0) venda[cv] = n; }
+      else if (cc) custo[cc] = sim;
+      else if (k.startsWith("tolerancia")) { if (n !== null && n >= 0) bruto["toleranciaMargemPp"] = n; }
+      // Planilhas do modelo anterior.
+      else if (k.startsWith("impostos na formacao")) bruto["impostosNoCusto"] = sim;
+      else if (k.startsWith("impostos sobre vendas")) { if (n !== null && n >= 0) bruto["impostoVendaPadrao"] = n; }
     }
+    if (Object.keys(venda).length) bruto["impostosVenda"] = venda;
+    if (Object.keys(custo).length) bruto["compoeCusto"] = custo;
+    const completa = normalizarEmpresa(bruto);
+    empresa = {
+      ...(bruto["razaoSocial"] ? { razaoSocial: completa.razaoSocial } : {}),
+      ...(bruto["cnpj"] ? { cnpj: completa.cnpj } : {}),
+      ...(bruto["toleranciaMargemPp"] !== undefined ? { toleranciaMargemPp: completa.toleranciaMargemPp } : {}),
+      // Impostos e composição do custo dependem do regime: só entram quando a planilha o informa.
+      ...(bruto["regime"] ? { regime: completa.regime, impostosVenda: completa.impostosVenda, compoeCusto: completa.compoeCusto } : {}),
+    };
     if (!Object.keys(empresa).length) empresa = null;
   }
   return { produtos, empresa, avisos };

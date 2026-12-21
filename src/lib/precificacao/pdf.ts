@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { NOME_REGIME, calcularCusto, calcularPreco, type EmpresaPreco, type Fatia, type Produto, type ResultadoDre } from "./engine";
-import { corFatia, pct1 } from "./cores";
+import { ITENS_CUSTO, NOME_REGIME, NOME_SITUACAO, calcularCusto, calcularPreco, impostosVendaEmpresa, relatorioMargens, type EmpresaPreco, type Fatia, type Produto, type ResultadoDre, type SituacaoMargem } from "./engine";
+import { corFatia, pct1, pct2 } from "./cores";
 
 type RGB = [number, number, number];
 const NAVY: RGB = [15, 42, 68];
@@ -14,9 +14,9 @@ const brl = (v: number | null) => (v === null ? "-" : limpar(v.toLocaleString("p
 const pct = (v: number | null) => (v === null ? "-" : pct1(v));
 const fimTabela = (doc: jsPDF) => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
-export type TipoRelatorio = "custos" | "precos" | "dre";
+export type TipoRelatorio = "custos" | "precos" | "dre" | "margens";
 export const TITULO_RELATORIO: Record<TipoRelatorio, string> = {
-  custos: "Formação do custo dos produtos", precos: "Precificação dos produtos", dre: "DRE do produto por operação",
+  custos: "Formação do custo dos produtos", precos: "Precificação dos produtos", dre: "DRE do produto por operação", margens: "Produtos dentro, acima e abaixo da margem",
 };
 export interface DadosRelatorio {
   empresa: EmpresaPreco;
@@ -70,23 +70,33 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
   let y = 25;
   doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(...NAVY);
   doc.text(limpar(TITULO_RELATORIO[tipo]), M, y); y += 5;
-  doc.setDrawColor(...BORDA); doc.setFillColor(247, 248, 250); doc.roundedRect(M, y, larg, retrato ? 17 : 11, 1.5, 1.5, "FD");
+  const iv = impostosVendaEmpresa(e);
+  const fora = ITENS_CUSTO.filter((i) => !e.compoeCusto[i.chave]).map((i) => i.rotulo);
   const info: Array<[string, string]> = [
     ["Empresa", e.razaoSocial || "-"], ["CNPJ", e.cnpj || "-"], ["Regime", NOME_REGIME[e.regime]],
-    ["Impostos da compra no custo", e.impostosNoCusto ? "Incluídos" : "Excluídos"], ["Impostos s/ vendas padrão", pct1(e.impostoVendaPadrao)],
+    ["Impostos s/ vendas", `${pct2(iv.total)}${iv.itens.length > 1 ? ` (${iv.itens.map((i) => `${i.rotulo} ${pct2(i.pct)}`).join(" + ")})` : ""}`],
+    ["Fora do custo", fora.length ? fora.join(", ") : "nenhum item"],
   ];
-  let x = M + 4, ly = y + 7;
-  for (const [k, v] of info) {
-    doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+  doc.setFontSize(8);
+  let x = M + 4, linha = 0;
+  const pos = info.map(([k, v]) => {
+    doc.setFont("helvetica", "bold");
     const lw = doc.getTextWidth(`${k}:`) + 1.5;
     doc.setFont("helvetica", "normal");
     const tw = lw + doc.getTextWidth(limpar(v)) + 7;
-    if (x + tw > W - M && x > M + 4) { x = M + 4; ly += 6; }
-    doc.setFont("helvetica", "bold"); doc.setTextColor(...NAVY); doc.text(`${k}:`, x, ly);
-    doc.setFont("helvetica", "normal"); doc.setTextColor(40, 48, 60); doc.text(limpar(v), x + lw, ly);
+    if (x + tw > W - M && x > M + 4) { x = M + 4; linha++; }
+    const p = { k, v, x, lw, linha };
     x += tw;
+    return p;
+  });
+  const alturaInfo = 5 + (linha + 1) * 6;
+  doc.setDrawColor(...BORDA); doc.setFillColor(247, 248, 250); doc.roundedRect(M, y, larg, alturaInfo, 1.5, 1.5, "FD");
+  for (const p of pos) {
+    const ly = y + 7 + p.linha * 6;
+    doc.setFont("helvetica", "bold"); doc.setTextColor(...NAVY); doc.text(`${p.k}:`, p.x, ly);
+    doc.setFont("helvetica", "normal"); doc.setTextColor(40, 48, 60); doc.text(limpar(p.v), p.x + p.lw, ly);
   }
-  y += (retrato ? 17 : 11) + 6;
+  y += alturaInfo + 6;
 
   const tabela = (head: string[], body: string[][], destaque: number[] = []) => {
     autoTable(doc, {
@@ -102,22 +112,22 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
 
   if (tipo === "custos") {
     tabela(
-      ["Produto", "Aquisição", "Imp. compra", "Frete compra", "Embalagem", "Mão de obra", "Outros", e.impostosNoCusto ? "Imposto no custo" : "Crédito excluído", "Custo unitário"],
+      ["Produto", "Aquisição", "ICMS compra", "PIS/COFINS compra", "IPI compra", "Frete compra", "Embalagem", "Mão de obra", "Outros", "Fora do custo", "Custo unitário"],
       d.produtos.map((p) => {
         const c = calcularCusto(p, e);
-        return [limpar(p.nome || "-"), brl(p.aquisicao), pct(p.impostoCompraPct), brl(p.freteCompra), brl(p.embalagem), brl(p.maoDeObra), brl(p.outrosCustos), brl(c.impostoCompra), brl(c.custoUnitario)];
+        return [limpar(p.nome || "-"), brl(p.aquisicao), pct(p.icmsCompraPct), pct(p.pisCofinsCompraPct), pct(p.ipiCompraPct), brl(p.freteCompra), brl(p.embalagem), brl(p.maoDeObra), brl(p.outrosCustos), brl(c.creditoExcluido + c.foraDoCusto), brl(c.custoUnitario)];
       }),
-      [8],
+      [10],
     );
     doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...CINZA);
-    doc.text(limpar(e.impostosNoCusto
-      ? "Os impostos pagos na compra fazem parte do custo (não há crédito a recuperar)."
-      : "Os impostos pagos na compra foram excluídos do custo por serem créditos recuperáveis."), M, y);
+    doc.text(limpar(fora.length
+      ? `Itens fora do custo: ${fora.join(", ")}. Impostos da compra fora do custo são créditos recuperáveis.`
+      : "Todos os itens informados compõem o custo do produto (não há crédito de impostos a recuperar)."), M, y);
   }
 
   if (tipo === "precos") {
     tabela(
-      ["Produto", "Custo", "Impostos", "Comissão", "Taxas", "Frete", "Desp. fixas", "Margem desejada", "Preço sugerido", "Preço praticado", "Lucro unit.", "Margem real", "Markup"],
+      ["Produto", "Custo", "Impostos", "Comissão", "Taxas", "Frete", "Desp. fixas", "Margem desejada", "Preço sugerido", "Preço de mercado", "Lucro unit.", "Margem real", "Markup"],
       d.produtos.map((p) => {
         const r = calcularPreco(p, e);
         return [limpar(p.nome || "-"), brl(r.custo), pct(r.impostoVendaPct), pct(p.comissaoPct), pct(p.taxasPct), pct(p.freteVendaPct), pct(p.despesaFixaPct), pct(p.margemPct),
@@ -139,10 +149,42 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
         doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(...NAVY);
         doc.text(limpar(doc.splitTextToSize(p.nome || "-", cw - 44)[0] as string), cx + 4, y + 6);
         doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...CINZA);
-        doc.text(`${r.origem === "praticado" ? "Praticado" : "Sugerido"}: ${brl(r.precoEmUso)}`, cx + cw - 4, y + 6, { align: "right" });
+        doc.text(`${r.origem === "mercado" ? "Mercado" : "Sugerido"}: ${brl(r.precoEmUso)}`, cx + cw - 4, y + 6, { align: "right" });
         rosca(doc, r.composicao, cx + 19, y + 27, 14);
         legenda(doc, r.composicao, cx + 38, y + 14, cw - 42);
       });
+    }
+  }
+
+  if (tipo === "margens") {
+    const rel = relatorioMargens(d.produtos, e);
+    const cores: Record<SituacaoMargem, RGB> = { abaixo: [192, 53, 43], dentro: [21, 128, 61], acima: NAVY, semPreco: CINZA };
+    const ordem: SituacaoMargem[] = ["abaixo", "dentro", "acima", "semPreco"];
+    const kw = (larg - 9) / 4;
+    ordem.forEach((s, i) => {
+      const kx = M + i * (kw + 3);
+      doc.setFillColor(255, 255, 255); doc.setDrawColor(...BORDA); doc.roundedRect(kx, y, kw, 16, 1.5, 1.5, "FD");
+      doc.setFillColor(...cores[s]); doc.rect(kx, y + 3, 1.2, 10, "F");
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(limpar(NOME_SITUACAO[s]), kx + 4, y + 6);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...cores[s]); doc.text(`${rel.contagem[s]} produto(s)`, kx + 4, y + 12.5);
+    });
+    y += 21;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(...CINZA);
+    doc.text(limpar(`Dentro da margem: margem obtida no preço de mercado a até ${rel.tolerancia.toLocaleString("pt-BR")} p.p. da margem desejada. Preço sugerido = custo / (1 - impostos - despesas - margem desejada).`), M, y);
+    y += 6;
+    const comSinal = (v: number | null, f: (n: number) => string) => (v === null ? "-" : `${v > 0 ? "+" : v < 0 ? "-" : ""}${f(Math.abs(v))}`);
+    for (const s of ordem) {
+      const itens = rel.itens.filter((i) => i.situacao === s);
+      if (!itens.length) continue;
+      if (y + 24 > H - 14) { doc.addPage(); topo(); y = 26; }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(...cores[s]);
+      doc.text(limpar(`${NOME_SITUACAO[s]} (${itens.length})`), M, y); y += 2.5;
+      tabela(
+        ["Produto", "Código", "Custo", "Margem desejada", "Preço sugerido", "Preço de mercado", "Mercado - sugerido", "Margem a mercado", "Diferença (p.p.)"],
+        itens.map((i) => [limpar(i.nome || "-"), limpar(i.codigo || "-"), brl(i.custo), pct(i.margemDesejada), brl(i.precoSugerido), brl(i.precoMercado),
+          comSinal(i.diferencaPreco, brl), pct(i.margemMercado), comSinal(i.diferencaPp, (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }))]),
+        [4, 7],
+      );
     }
   }
 
