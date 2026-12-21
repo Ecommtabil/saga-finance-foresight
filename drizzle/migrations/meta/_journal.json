@@ -8,6 +8,13 @@
       "when": 1795967237940,
       "tag": "0000_saga_mini",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797896821494,
+      "tag": "0001_precificacao_analises",
+      "breakpoints": true
     }
   ]
 }

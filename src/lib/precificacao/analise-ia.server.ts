@@ -1,5 +1,5 @@
 import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } from "@lovable.dev/ai-gateway";
-import { esquemaAnaliseIa, type DadosAnaliseIa, type ResultadoAnaliseIa } from "./analise-ia";
+import { esquemaAnaliseIa, type DadosAnaliseIa, type ResultadoGeracaoIa } from "./analise-ia";
 
 const INSTRUCOES = `Você é um consultor de precificação que escreve para o dono de uma pequena ou média empresa brasileira, em português do Brasil, com linguagem simples e direta.
 Você recebe a análise de margem já calculada: para cada produto, o custo, a margem desejada, o preço sugerido, o preço de mercado, a margem obtida no preço de mercado e a composição percentual desse preço.
@@ -23,7 +23,7 @@ const ESQUEMA = {
   },
 };
 
-export async function gerarAnaliseMargem(dados: DadosAnaliseIa): Promise<ResultadoAnaliseIa> {
+export async function gerarAnaliseMargem(dados: DadosAnaliseIa): Promise<ResultadoGeracaoIa> {
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6.1-sol",

@@ -11,3 +11,4 @@
 - [x] Impostos por regime tributário, checkboxes do que compõe o custo e preço de mercado × sugerido.
 - [x] Relatório de produtos dentro, acima e abaixo da margem conferido no navegador (tela, PDF e Excel).
 - [x] Análise com IA na aba Análise de margem (exige login), conferida no navegador.
+- [x] Histórico das análises com IA (data, projeto e produtos considerados), conferido no navegador.

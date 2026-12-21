@@ -22,6 +22,7 @@ export type Database = {
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aliquota_simples_padrao?: number
           created_at?: string
@@ -48,6 +49,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           cliente_id: string
           empresa_id?: string | null
@@ -91,6 +93,7 @@ export type Database = {
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cliente_id: string
           created_at?: string
@@ -124,6 +127,7 @@ export type Database = {
           mes: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aliquota_simples_pct: number
           cliente_id: string
@@ -179,6 +183,7 @@ export type Database = {
           unidades: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancelamentos?: number
           cliente_id: string
@@ -238,19 +243,54 @@ export type Database = {
           },
         ]
       }
+      precificacao_analises: {
+        Row: {
+          analise: NonNullable<Json>
+          created_at: string
+          dados: NonNullable<Json>
+          id: string
+          projeto_id: string
+          projeto_nome: string
+          qtd_produtos: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          analise: NonNullable<Json>
+          created_at?: string
+          dados: NonNullable<Json>
+          id?: string
+          projeto_id: string
+          projeto_nome?: string
+          qtd_produtos?: number
+          user_id?: string
+        }
+        Update: {
+          analise?: NonNullable<Json>
+          created_at?: string
+          dados?: NonNullable<Json>
+          id?: string
+          projeto_id?: string
+          projeto_nome?: string
+          qtd_produtos?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       projetos: {
         Row: {
           created_at: string
-          dados: Json
+          dados: NonNullable<Json>
           descricao: string | null
           id: string
           nome: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           descricao?: string | null
           id?: string
           nome: string
@@ -259,7 +299,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           descricao?: string | null
           id?: string
           nome?: string

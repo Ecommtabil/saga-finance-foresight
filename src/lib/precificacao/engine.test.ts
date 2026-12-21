@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analisarMargem, calcularCusto, calcularDre, calcularPreco, empresaPadrao, impostosVendaEmpresa, normalizarEmpresa, normalizarProduto, produtoVazio, relatorioMargens, sugestaoRegime, type EmpresaPreco, type Produto, type Regime } from "./engine";
-import { dadosParaIa, esquemaDadosIa } from "./analise-ia";
+import { dadosParaIa, esquemaDadosIa, registroDaAnalise } from "./analise-ia";
 import { gerarPlanilha, lerNumero, lerPlanilha, lerRegime, mesclarProdutos } from "./excel";
 
 const empresa = (x: Partial<EmpresaPreco> = {}): EmpresaPreco => ({ ...empresaPadrao(), impostosVenda: { das: 10 }, ...x });
@@ -190,5 +190,13 @@ describe("dados para a análise com IA", () => {
   });
   it("sem preço de mercado não há o que analisar", () => {
     expect(dadosParaIa(empresa(), [produto()])).toBeNull();
+  });
+  it("o histórico guarda o projeto e os produtos considerados", () => {
+    const d = dadosParaIa(empresa(), [produto({ id: "a", nome: "A", precoPraticado: 80 }), produto({ id: "b", nome: "B", precoPraticado: 125 }), produto({ id: "c", nome: "C" })]);
+    if (!d) throw new Error("sem dados");
+    const analise = { resumo: "r", abaixo: "", dentro: "", acima: "", fatores: [], recomendacoes: [] };
+    const reg = registroDaAnalise({ id: "p1", nome: " Loja Sul " }, d, analise);
+    expect(reg).toMatchObject({ projeto_id: "p1", projeto_nome: "Loja Sul", qtd_produtos: 2, analise });
+    expect(reg.dados.produtos.map((p) => p.nome)).toEqual(["A", "B"]);
   });
 });

@@ -65,4 +65,17 @@ export const esquemaAnaliseIa = z.object({
   recomendacoes: z.array(z.string()),
 });
 export type AnaliseIa = z.infer<typeof esquemaAnaliseIa>;
-export type ResultadoAnaliseIa = { ok: true; analise: AnaliseIa } | { ok: false; erro: string };
+export type ResultadoGeracaoIa = { ok: true; analise: AnaliseIa } | { ok: false; erro: string };
+/** "salva" indica se a análise entrou no histórico do usuário. */
+export type ResultadoAnaliseIa = { ok: true; analise: AnaliseIa; salva: boolean } | { ok: false; erro: string };
+
+/** Projeto local em que a análise foi gerada. */
+export const esquemaProjetoIa = z.object({ id: z.string().min(1).max(80), nome: z.string().max(120) });
+export type ProjetoIa = z.infer<typeof esquemaProjetoIa>;
+export const esquemaPedidoIa = z.object({ dados: esquemaDadosIa, projeto: esquemaProjetoIa });
+
+/** Registro do histórico: projeto, produtos considerados (os mesmos dados enviados à IA) e o texto gerado. A data é do banco. */
+export function registroDaAnalise(projeto: ProjetoIa, dados: DadosAnaliseIa, analise: AnaliseIa) {
+  return { projeto_id: projeto.id, projeto_nome: projeto.nome.trim() || "Projeto sem nome", qtd_produtos: dados.produtos.length, dados, analise };
+}
+
