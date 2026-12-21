@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analisarMargem, calcularCusto, calcularDre, calcularPreco, empresaPadrao, impostosVendaEmpresa, normalizarEmpresa, normalizarProduto, produtoVazio, relatorioMargens, sugestaoRegime, type EmpresaPreco, type Produto, type Regime } from "./engine";
+import { dadosParaIa, esquemaDadosIa } from "./analise-ia";
 import { gerarPlanilha, lerNumero, lerPlanilha, lerRegime, mesclarProdutos } from "./excel";
 
 const empresa = (x: Partial<EmpresaPreco> = {}): EmpresaPreco => ({ ...empresaPadrao(), impostosVenda: { das: 10 }, ...x });
@@ -176,5 +177,18 @@ describe("planilha", () => {
     expect(r).toMatchObject({ novos: 1, atualizados: 1 });
     expect(r.produtos[0]).toMatchObject({ id: "p1", aquisicao: 99 });
     expect(r.produtos[1]?.id).toBe("novo");
+  });
+});
+
+describe("dados para a análise com IA", () => {
+  it("envia os números do motor, só de produtos com preço de mercado", () => {
+    const d = dadosParaIa(empresa(), [produto({ id: "a", nome: "A", precoPraticado: 80 }), produto({ id: "b", nome: "B", precoPraticado: 125 }), produto({ id: "c", nome: "C" })]);
+    expect(d?.contagem).toEqual({ abaixo: 1, dentro: 0, acima: 1, semPreco: 1 });
+    expect(d?.produtos.map((p) => p.nome)).toEqual(["A", "B"]);
+    expect(d?.produtos[0]).toMatchObject({ situacao: "Abaixo da margem", precoSugerido: 100, margemMercadoPct: 7.5, diferencaPp: -12.5 });
+    expect(esquemaDadosIa.safeParse(d).success).toBe(true);
+  });
+  it("sem preço de mercado não há o que analisar", () => {
+    expect(dadosParaIa(empresa(), [produto()])).toBeNull();
   });
 });

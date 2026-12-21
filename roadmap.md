@@ -10,3 +10,4 @@
 - [x] Conferido no navegador (computador e celular), com Excel e PDFs gerados.
 - [x] Impostos por regime tributário, checkboxes do que compõe o custo e preço de mercado × sugerido.
 - [x] Relatório de produtos dentro, acima e abaixo da margem conferido no navegador (tela, PDF e Excel).
+- [x] Análise com IA na aba Análise de margem (exige login), conferida no navegador.

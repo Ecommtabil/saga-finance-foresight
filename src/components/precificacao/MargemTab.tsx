@@ -5,6 +5,7 @@ import { usePrecificacao } from "@/lib/precificacao/store";
 import { brl } from "@/lib/simples/formato";
 import { pct1 } from "@/lib/precificacao/cores";
 import { CampoNum, Kpi } from "./ui";
+import { AnaliseIa } from "./AnaliseIa";
 
 const VISUAL: Record<SituacaoMargem, { Icone: typeof Check; cor: string; texto: string }> = {
   abaixo: { Icone: TrendingDown, cor: "text-via-bad", texto: "O preço de mercado não entrega a margem desejada: reveja custo, despesas ou a própria margem." },
@@ -77,6 +78,7 @@ export function MargemTab() {
           </tbody>
         </table>
       </div>
+      <AnaliseIa />
     </div>
   );
 }
