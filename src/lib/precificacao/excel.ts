@@ -1,4 +1,4 @@
-import { CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, REGIMES, normalizarEmpresa, produtoVazio, type EmpresaPreco, type Produto, type Regime } from "./engine";
+import { ATIVIDADES, NOME_ATIVIDADE, CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, REGIMES, normalizarEmpresa, produtoVazio, type EmpresaPreco, type Produto, type Regime } from "./engine";
 
 type Tipo = "texto" | "moeda" | "pct" | "num";
 interface Coluna { chave: keyof Produto; titulo: string; tipo: Tipo; aliases: string[] }
@@ -7,6 +7,7 @@ interface Coluna { chave: keyof Produto; titulo: string; tipo: Tipo; aliases: st
 export const COLUNAS: Coluna[] = [
   { chave: "codigo", titulo: "Código", tipo: "texto", aliases: ["codigo", "sku", "cod"] },
   { chave: "nome", titulo: "Produto", tipo: "texto", aliases: ["produto", "nome", "descricao"] },
+  { chave: "estrategia", titulo: "Estratégia de precificação", tipo: "texto", aliases: ["estrategia", "estrategia de precificacao", "nome da estrategia"] },
   { chave: "categoria", titulo: "Categoria", tipo: "texto", aliases: ["categoria", "grupo"] },
   { chave: "unidade", titulo: "Unidade", tipo: "texto", aliases: ["unidade", "un"] },
   { chave: "aquisicao", titulo: "Custo de aquisição (R$)", tipo: "moeda", aliases: ["custo de aquisicao", "aquisicao", "valor de compra", "materia prima"] },
@@ -73,6 +74,7 @@ export async function gerarPlanilha(empresa: EmpresaPreco, produtos: Produto[]):
     ["Razão social", empresa.razaoSocial],
     ["CNPJ", empresa.cnpj],
     ["Regime tributário", NOME_REGIME[empresa.regime]],
+    ["Atividade da empresa", NOME_ATIVIDADE[empresa.atividade]],
     ...CAMPOS_REGIME[empresa.regime].map((c): [string, number] => [`${PREFIXO_VENDA}${c.rotulo}`, empresa.impostosVenda[c.chave] ?? 0]),
     ...ITENS_CUSTO.map((i): [string, string] => [`${PREFIXO_CUSTO}${i.rotulo}`, empresa.compoeCusto[i.chave] ? "Sim" : "Não"]),
     ["Tolerância da margem (p.p.)", empresa.toleranciaMargemPp],
@@ -82,6 +84,8 @@ export async function gerarPlanilha(empresa: EmpresaPreco, produtos: Produto[]):
   const ajuda = XLSX.utils.aoa_to_sheet([
     ["Como preencher"],
     ["Uma linha por produto na aba Produtos. A mesma planilha alimenta Custo, Precificação e DRE do produto."],
+    ["Estratégia de precificação: nome livre da abordagem de cada produto. Não modifica os cálculos."],
+    ["Atividade da empresa: Indústria, Revenda ou Serviço. Créditos dependem da operação e devem ser confirmados pelo responsável tributário."],
     ["Valores em reais por unidade. Percentuais em número: 18 significa 18%."],
     ["ICMS, PIS/COFINS e IPI na compra (%): parcela do custo de aquisição que é cada imposto."],
     ["Impostos sobre venda (%): deixe em branco para usar os impostos do regime, informados na aba Empresa."],
@@ -164,7 +168,10 @@ export async function lerPlanilha(dados: ArrayBuffer): Promise<LeituraPlanilha> 
       const cv = chaveVenda.get(k), cc = chaveCusto.get(k);
       if (k === "razao social") bruto["razaoSocial"] = String(v).trim();
       else if (k === "cnpj") bruto["cnpj"] = String(v).trim();
-      else if (k.startsWith("regime")) {
+      else if (k.startsWith("atividade")) {
+        const atividade = ATIVIDADES.find((a) => [a, normalizar(NOME_ATIVIDADE[a])].includes(normalizar(v)));
+        if (atividade) bruto["atividade"] = atividade; else avisos.push(`Atividade "${String(v)}" não reconhecida.`);
+      } else if (k.startsWith("regime")) {
         const r = lerRegime(v);
         if (r) bruto["regime"] = r; else avisos.push(`Regime tributário "${String(v)}" não reconhecido.`);
       } else if (cv) { if (n !== null && n >= 0) venda[cv] = n; }
@@ -180,6 +187,7 @@ export async function lerPlanilha(dados: ArrayBuffer): Promise<LeituraPlanilha> 
     empresa = {
       ...(bruto["razaoSocial"] ? { razaoSocial: completa.razaoSocial } : {}),
       ...(bruto["cnpj"] ? { cnpj: completa.cnpj } : {}),
+      ...(bruto["atividade"] ? { atividade: completa.atividade } : {}),
       ...(bruto["toleranciaMargemPp"] !== undefined ? { toleranciaMargemPp: completa.toleranciaMargemPp } : {}),
       // Impostos e composição do custo dependem do regime: só entram quando a planilha o informa.
       ...(bruto["regime"] ? { regime: completa.regime, impostosVenda: completa.impostosVenda, compoeCusto: completa.compoeCusto } : {}),

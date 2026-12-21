@@ -60,7 +60,7 @@ export function MargemTab() {
                     const nome = i.nome || "produto sem nome";
                     return (
                       <tr key={i.produtoId} data-situacao={s}>
-                        <td className="font-medium text-via-ink">{i.nome || "Sem nome"}</td>
+                        <td className="font-medium text-via-ink">{i.nome || "Sem nome"}{i.estrategia && <span className="mt-1 block text-xs font-normal text-via-muted">Estratégia: {i.estrategia}</span>}</td>
                         <td>{brl(i.custo)}</td>
                         <td>{pct1(i.margemDesejada)}</td>
                         <td className="font-bold text-via-ink">{i.precoSugerido === null ? "—" : brl(i.precoSugerido)}</td>

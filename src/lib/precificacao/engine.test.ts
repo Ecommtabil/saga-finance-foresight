@@ -200,3 +200,42 @@ describe("dados para a análise com IA", () => {
     expect(reg.dados.produtos.map((p) => p.nome)).toEqual(["A", "B"]);
   });
 });
+
+
+describe("atividade e estratégia", () => {
+  it.each(["real", "presumido"] as const)("sugere crédito de IPI na indústria em %s e o mesmo motor desconta do custo", (regime) => {
+    const e = empresa({ regime, atividade: "industria", ...sugestaoRegime(regime, "industria") });
+    const p = produto({ aquisicao: 100, icmsCompraPct: 0, ipiCompraPct: 5, freteCompra: 0, embalagem: 0, maoDeObra: 0, outrosCustos: 0 });
+    expect(e.compoeCusto.ipi).toBe(false);
+    expect(calcularCusto(p, e).custoUnitario).toBe(95);
+    expect(calcularCusto(p, e).creditoExcluido).toBe(5);
+  });
+  it.each(["simples", "mei"] as const)("não sugere crédito de IPI para indústria em %s", (regime) => {
+    expect(sugestaoRegime(regime, "industria").compoeCusto.ipi).toBe(true);
+  });
+  it.each(["revenda", "servico"] as const)("mantém IPI no custo na sugestão de %s", (atividade) => {
+    expect(sugestaoRegime("real", atividade).compoeCusto.ipi).toBe(true);
+  });
+  it("preserva escolhas salvas e completa dados legados sem mudar o custo", () => {
+    const e = normalizarEmpresa({ ...empresa(), atividade: "industria", regime: "real", compoeCusto: { ...empresa().compoeCusto, ipi: true } });
+    expect(e.compoeCusto.ipi).toBe(true);
+    const { atividade: _atividade, ...legado } = empresa();
+    expect(normalizarEmpresa(legado).atividade).toBe("revenda");
+    const { estrategia: _estrategia, ...antigo } = produto();
+    expect(normalizarProduto(antigo).estrategia).toBe("");
+    expect(calcularPreco(normalizarProduto(antigo), normalizarEmpresa(legado)).precoSugerido).toBe(100);
+  });
+  it("o nome identifica a estratégia sem alterar os cálculos de preço", () => {
+    const p = produto({ estrategia: "Premium" });
+    expect(calcularPreco(p, empresa())).toEqual(calcularPreco(produto(), empresa()));
+    expect(analisarMargem(p, empresa()).estrategia).toBe("Premium");
+  });
+  it("Excel preserva atividade, estratégia e escolha de crédito de IPI", async () => {
+    const e = empresa({ regime: "real", atividade: "industria", ...sugestaoRegime("real", "industria") });
+    const p = produto({ estrategia: "Penetração de mercado" });
+    const blob = await gerarPlanilha(e, [p]);
+    const lido = await lerPlanilha(await blob.arrayBuffer());
+    expect(lido.empresa).toMatchObject({ atividade: "industria", regime: "real", compoeCusto: { ipi: false } });
+    expect(lido.produtos[0]?.estrategia).toBe("Penetração de mercado");
+  });
+});

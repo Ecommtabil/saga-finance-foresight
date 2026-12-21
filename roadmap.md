@@ -12,3 +12,4 @@
 - [x] Relatório de produtos dentro, acima e abaixo da margem conferido no navegador (tela, PDF e Excel).
 - [x] Análise com IA na aba Análise de margem (exige login), conferida no navegador.
 - [x] Histórico das análises com IA (data, projeto e produtos considerados), conferido no navegador.
+- [x] Atividade da empresa, sugestão de crédito de IPI e uma estratégia nomeada por produto; 36 testes e navegador com Excel/PDF validados.

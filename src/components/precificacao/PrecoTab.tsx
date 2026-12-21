@@ -4,7 +4,7 @@ import { calcularPreco, impostosVendaEmpresa, type Produto } from "@/lib/precifi
 import { usePrecificacao } from "@/lib/precificacao/store";
 import { brl } from "@/lib/simples/formato";
 import { pct1, pct2 } from "@/lib/precificacao/cores";
-import { Alertas, CampoNum, Kpi, Painel, Pizza } from "./ui";
+import { Alertas, CAMPO_GRANDE, CampoNum, Kpi, Painel, Pizza } from "./ui";
 
 const PCTS: Array<["comissaoPct" | "taxasPct" | "freteVendaPct" | "despesaFixaPct" | "margemPct", string]> = [
   ["comissaoPct", "Comissão"], ["taxasPct", "Taxas"], ["freteVendaPct", "Frete de venda"], ["despesaFixaPct", "Despesas fixas"], ["margemPct", "Margem desejada"],
@@ -53,6 +53,8 @@ export function PrecoTab() {
                         <span className="min-w-0 font-medium text-via-ink">{p.nome || "Sem nome"}</span>
                         {r.alertas.length > 0 && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-via-warn" aria-label="Há alertas neste produto" />}
                       </div>
+                      <input aria-label={`Estratégia de precificação de ${nome}`} value={p.estrategia} placeholder="Nome da estratégia" maxLength={120}
+                        onChange={(ev) => set(p.id, { estrategia: ev.target.value })} className={`${CAMPO_GRANDE} mt-1 w-52 !text-left`} />
                     </td>
                     <td>{brl(r.custo)}</td>
                     <td><CampoNum rotulo={`Impostos sobre venda de ${nome}`} casas={1} valor={p.impostoVendaPct} placeholder={pct1(padrao)} onChange={(v) => set(p.id, { impostoVendaPct: v })} className="w-20" /></td>
@@ -102,7 +104,7 @@ export function PrecoTab() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-via-muted">Preço sugerido = custo ÷ (1 − impostos − despesas − margem desejada). Impostos em branco usam os tributos do regime informados no cadastro ({pct2(padrao)}).</p>
+      <p className="text-xs text-via-muted">Dê um nome à estratégia de cada produto (ex.: Penetração de mercado, Premium ou Promoção). O nome identifica a abordagem; os percentuais de cada linha determinam o preço. Preço sugerido = custo ÷ (1 − impostos − despesas − margem desejada). Impostos em branco usam os tributos do regime informados no cadastro ({pct2(padrao)}).</p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { ITENS_CUSTO, NOME_REGIME, NOME_SITUACAO, calcularCusto, calcularPreco, impostosVendaEmpresa, relatorioMargens, type EmpresaPreco, type Fatia, type Produto, type ResultadoDre, type SituacaoMargem } from "./engine";
+import { ITENS_CUSTO, NOME_ATIVIDADE, NOME_REGIME, NOME_SITUACAO, calcularCusto, calcularPreco, impostosVendaEmpresa, relatorioMargens, type EmpresaPreco, type Fatia, type Produto, type ResultadoDre, type SituacaoMargem } from "./engine";
 import { corFatia, pct1, pct2 } from "./cores";
 
 type RGB = [number, number, number];
@@ -73,7 +73,7 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
   const iv = impostosVendaEmpresa(e);
   const fora = ITENS_CUSTO.filter((i) => !e.compoeCusto[i.chave]).map((i) => i.rotulo);
   const info: Array<[string, string]> = [
-    ["Empresa", e.razaoSocial || "-"], ["CNPJ", e.cnpj || "-"], ["Regime", NOME_REGIME[e.regime]],
+    ["Empresa", e.razaoSocial || "-"], ["CNPJ", e.cnpj || "-"], ["Regime", NOME_REGIME[e.regime]], ["Atividade", NOME_ATIVIDADE[e.atividade]],
     ["Impostos s/ vendas", `${pct2(iv.total)}${iv.itens.length > 1 ? ` (${iv.itens.map((i) => `${i.rotulo} ${pct2(i.pct)}`).join(" + ")})` : ""}`],
     ["Fora do custo", fora.length ? fora.join(", ") : "nenhum item"],
   ];
@@ -115,7 +115,7 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
       ["Produto", "Aquisição", "ICMS compra", "PIS/COFINS compra", "IPI compra", "Frete compra", "Embalagem", "Mão de obra", "Outros", "Fora do custo", "Custo unitário"],
       d.produtos.map((p) => {
         const c = calcularCusto(p, e);
-        return [limpar(p.nome || "-"), brl(p.aquisicao), pct(p.icmsCompraPct), pct(p.pisCofinsCompraPct), pct(p.ipiCompraPct), brl(p.freteCompra), brl(p.embalagem), brl(p.maoDeObra), brl(p.outrosCustos), brl(c.creditoExcluido + c.foraDoCusto), brl(c.custoUnitario)];
+        return [limpar(`${p.nome || "-"}${p.estrategia ? `\nEstratégia: ${p.estrategia}` : ""}`), brl(p.aquisicao), pct(p.icmsCompraPct), pct(p.pisCofinsCompraPct), pct(p.ipiCompraPct), brl(p.freteCompra), brl(p.embalagem), brl(p.maoDeObra), brl(p.outrosCustos), brl(c.creditoExcluido + c.foraDoCusto), brl(c.custoUnitario)];
       }),
       [10],
     );
@@ -130,7 +130,7 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
       ["Produto", "Custo", "Impostos", "Comissão", "Taxas", "Frete", "Desp. fixas", "Margem desejada", "Preço sugerido", "Preço de mercado", "Lucro unit.", "Margem real", "Markup"],
       d.produtos.map((p) => {
         const r = calcularPreco(p, e);
-        return [limpar(p.nome || "-"), brl(r.custo), pct(r.impostoVendaPct), pct(p.comissaoPct), pct(p.taxasPct), pct(p.freteVendaPct), pct(p.despesaFixaPct), pct(p.margemPct),
+        return [limpar(`${p.nome || "-"}${p.estrategia ? `\nEstratégia: ${p.estrategia}` : ""}`), brl(r.custo), pct(r.impostoVendaPct), pct(p.comissaoPct), pct(p.taxasPct), pct(p.freteVendaPct), pct(p.despesaFixaPct), pct(p.margemPct),
           brl(r.precoSugerido), brl(p.precoPraticado), brl(r.lucroUnitario), pct(r.margemReal), r.markup === null ? "-" : `${r.markup.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}x`];
       }),
       [8, 11],
@@ -181,7 +181,7 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
       doc.text(limpar(`${NOME_SITUACAO[s]} (${itens.length})`), M, y); y += 2.5;
       tabela(
         ["Produto", "Código", "Custo", "Margem desejada", "Preço sugerido", "Preço de mercado", "Mercado - sugerido", "Margem a mercado", "Diferença (p.p.)"],
-        itens.map((i) => [limpar(i.nome || "-"), limpar(i.codigo || "-"), brl(i.custo), pct(i.margemDesejada), brl(i.precoSugerido), brl(i.precoMercado),
+        itens.map((i) => [limpar(`${i.nome || "-"}${i.estrategia ? `\nEstratégia: ${i.estrategia}` : ""}`), limpar(i.codigo || "-"), brl(i.custo), pct(i.margemDesejada), brl(i.precoSugerido), brl(i.precoMercado),
           comSinal(i.diferencaPreco, brl), pct(i.margemMercado), comSinal(i.diferencaPp, (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }))]),
         [4, 7],
       );
@@ -192,6 +192,11 @@ export function gerarPdfPrecificacao(tipo: TipoRelatorio, d: DadosRelatorio): Bl
     const { produto, resultado: r, descontoPct } = d.dre;
     doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...NAVY);
     doc.text(limpar(`${produto.nome || "Produto"}${produto.codigo ? ` (${produto.codigo})` : ""}`), M, y); y += 5;
+    if (produto.estrategia) {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+      const linhasEstrategia = doc.splitTextToSize(limpar(`Estratégia: ${produto.estrategia}`), larg) as string[];
+      doc.text(linhasEstrategia, M, y); y += linhasEstrategia.length * 4 + 2;
+    }
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...CINZA);
     doc.text(limpar(`Operação: ${r.quantidade.toLocaleString("pt-BR")} ${produto.unidade || "un"} x ${brl(r.precoUnitario)}${descontoPct > 0 ? ` - desconto de ${pct1(descontoPct)}` : ""}`), M, y); y += 6;
     const kpis: Array<[string, string]> = [["Receita bruta", brl(r.receitaBruta)], ["Margem de contribuição", brl(r.margemContribuicao)], ["Resultado da operação", brl(r.resultado)], ["Margem", pct1(r.margem)]];

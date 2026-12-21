@@ -2,6 +2,10 @@
  * Precificação Inteligente — motor puro (sem React, sem navegador).
  * Percentuais são guardados em pontos (18 = 18%). Telas, Excel e PDF leem daqui.
  */
+export type Atividade = "industria" | "revenda" | "servico";
+export const ATIVIDADES: Atividade[] = ["industria", "revenda", "servico"];
+export const NOME_ATIVIDADE: Record<Atividade, string> = { industria: "Indústria", revenda: "Revenda", servico: "Serviço" };
+
 export type Regime = "simples" | "mei" | "presumido" | "real";
 export const REGIMES: Regime[] = ["simples", "mei", "presumido", "real"];
 export const NOME_REGIME: Record<Regime, string> = {
@@ -52,6 +56,7 @@ export interface EmpresaPreco {
   razaoSocial: string;
   cnpj: string;
   regime: Regime;
+  atividade: Atividade;
   /** Valores dos campos de CAMPOS_REGIME[regime]. */
   impostosVenda: Partial<Record<ChaveImposto, number>>;
   /** true = o item entra no custo do produto. */
@@ -60,13 +65,13 @@ export interface EmpresaPreco {
   toleranciaMargemPp: number;
 }
 
-export function sugestaoRegime(regime: Regime): Pick<EmpresaPreco, "impostosVenda" | "compoeCusto"> {
+export function sugestaoRegime(regime: Regime, atividade: Atividade = "revenda"): Pick<EmpresaPreco, "impostosVenda" | "compoeCusto"> {
   return {
     impostosVenda: Object.fromEntries(CAMPOS_REGIME[regime].map((c) => [c.chave, c.padrao])),
-    compoeCusto: { ...SUGESTAO_CUSTO[regime] },
+    compoeCusto: { ...SUGESTAO_CUSTO[regime], ipi: !(atividade === "industria" && (regime === "presumido" || regime === "real")) },
   };
 }
-export const empresaPadrao = (): EmpresaPreco => ({ razaoSocial: "", cnpj: "", regime: "simples", ...sugestaoRegime("simples"), toleranciaMargemPp: TOLERANCIA_PADRAO });
+export const empresaPadrao = (): EmpresaPreco => ({ razaoSocial: "", cnpj: "", regime: "simples", atividade: "revenda", ...sugestaoRegime("simples"), toleranciaMargemPp: TOLERANCIA_PADRAO });
 
 const numero = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 const objeto = (v: unknown): Record<string, unknown> | null => (v !== null && typeof v === "object" ? (v as Record<string, unknown>) : null);
@@ -75,7 +80,8 @@ const objeto = (v: unknown): Record<string, unknown> | null => (v !== null && ty
 export function normalizarEmpresa(bruto: unknown): EmpresaPreco {
   const r = objeto(bruto) ?? {};
   const regime = REGIMES.find((x) => x === r["regime"]) ?? "simples";
-  const { impostosVenda, compoeCusto } = sugestaoRegime(regime);
+  const atividade = ATIVIDADES.find((x) => x === r["atividade"]) ?? "revenda";
+  const { impostosVenda, compoeCusto } = sugestaoRegime(regime, atividade);
   const venda = objeto(r["impostosVenda"]);
   const antiga = numero(r["impostoVendaPadrao"]);
   if (venda) {
@@ -94,7 +100,7 @@ export function normalizarEmpresa(bruto: unknown): EmpresaPreco {
   return {
     razaoSocial: typeof r["razaoSocial"] === "string" ? r["razaoSocial"] : "",
     cnpj: typeof r["cnpj"] === "string" ? r["cnpj"] : "",
-    regime, impostosVenda, compoeCusto,
+    regime, atividade, impostosVenda, compoeCusto,
     toleranciaMargemPp: numero(r["toleranciaMargemPp"]) ?? TOLERANCIA_PADRAO,
   };
 }
@@ -104,6 +110,8 @@ export interface Produto {
   codigo: string;
   nome: string;
   categoria: string;
+  /** Nome livre da abordagem; não altera a fórmula nem os percentuais. */
+  estrategia: string;
   unidade: string;
   /** Valor pago na compra / insumos, por unidade, com impostos. */
   aquisicao: number;
@@ -130,7 +138,7 @@ export interface Produto {
 
 export function produtoVazio(id: string): Produto {
   return {
-    id, codigo: "", nome: "", categoria: "", unidade: "un",
+    id, codigo: "", nome: "", categoria: "", estrategia: "", unidade: "un",
     aquisicao: 0, icmsCompraPct: 0, pisCofinsCompraPct: 0, ipiCompraPct: 0, freteCompra: 0, embalagem: 0, maoDeObra: 0, outrosCustos: 0,
     impostoVendaPct: null, comissaoPct: 0, taxasPct: 0, freteVendaPct: 0, despesaFixaPct: 0, margemPct: 0,
     precoPraticado: null, quantidade: 1,
@@ -279,6 +287,7 @@ export const NOME_SITUACAO: Record<SituacaoMargem, string> = {
   abaixo: "Abaixo da margem", dentro: "Dentro da margem", acima: "Acima da margem", semPreco: "Sem preço de mercado",
 };
 export interface AnaliseMargem {
+  estrategia: string;
   produtoId: string;
   nome: string;
   codigo: string;
@@ -298,7 +307,7 @@ export interface AnaliseMargem {
 /** Compara a margem do preço de mercado com a desejada, com a tolerância da empresa. */
 export function analisarMargem(p: Produto, e: EmpresaPreco): AnaliseMargem {
   const r = calcularPreco(p, e);
-  const base = { produtoId: p.id, nome: p.nome, codigo: p.codigo, custo: r.custo, margemDesejada: pct(p.margemPct), precoSugerido: r.precoSugerido };
+  const base = { estrategia: p.estrategia, produtoId: p.id, nome: p.nome, codigo: p.codigo, custo: r.custo, margemDesejada: pct(p.margemPct), precoSugerido: r.precoSugerido };
   if (r.origem !== "mercado" || r.precoEmUso === null || r.margemReal === null) {
     return { ...base, precoMercado: null, margemMercado: null, diferencaPp: null, diferencaPreco: null, situacao: "semPreco" };
   }

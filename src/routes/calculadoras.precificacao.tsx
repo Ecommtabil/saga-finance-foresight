@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, FileDown, FileSpreadsheet, Plus, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, NOTA_REGIME, REGIMES, empresaPadrao, impostosVendaEmpresa, sugestaoRegime, type Regime } from "@/lib/precificacao/engine";
+import { ATIVIDADES, NOME_ATIVIDADE, type Atividade, CAMPOS_REGIME, ITENS_CUSTO, NOME_REGIME, NOTA_REGIME, REGIMES, empresaPadrao, impostosVendaEmpresa, sugestaoRegime, type Regime } from "@/lib/precificacao/engine";
 import { gerarPlanilha, lerPlanilha, mesclarProdutos, produtosExemplo } from "@/lib/precificacao/excel";
 import { gerarPdfPrecificacao, type TipoRelatorio } from "@/lib/precificacao/pdf";
 import { nomeArquivoPreco, pct2 } from "@/lib/precificacao/cores";
@@ -84,7 +84,7 @@ function Precificacao() {
     });
     baixarArquivo(blob, nomeArquivoPreco(empresa.razaoSocial, atual.pdf, "pdf"));
   };
-  const trocarRegime = (regime: Regime) => definirEmpresa({ regime, ...sugestaoRegime(regime) });
+  const trocarRegime = (regime: Regime) => definirEmpresa({ regime, ...sugestaoRegime(regime, empresa.atividade) });
   const impostos = impostosVendaEmpresa(empresa);
 
   return (
@@ -97,13 +97,20 @@ function Precificacao() {
 
       <section aria-labelledby="empresa-titulo" className="rounded-xl border border-via-border bg-via-surface p-4 shadow-[var(--via-shadow)]">
         <h2 id="empresa-titulo" className="mb-3 text-sm font-semibold text-via-ink">Cadastro da empresa</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="min-w-0 text-[11px] font-medium text-via-muted">Razão social
             <input value={empresa.razaoSocial} onChange={(ev) => definirEmpresa({ razaoSocial: ev.target.value })} placeholder="Nome da empresa" className={`${CAMPO_GRANDE} mt-1 block w-full`} />
           </label>
           <label className="min-w-0 text-[11px] font-medium text-via-muted">CNPJ
             <input value={empresa.cnpj} inputMode="numeric" onChange={(ev) => definirEmpresa({ cnpj: mascaraCnpj(ev.target.value) })} placeholder="00.000.000/0000-00" className={`${CAMPO_GRANDE} mt-1 block w-full`} />
           </label>
+          <div className="min-w-0 text-[11px] font-medium text-via-muted">
+            <span id="atividade-rotulo">Atividade da empresa</span>
+            <Select value={empresa.atividade} onValueChange={(v) => definirEmpresa({ atividade: v as Atividade })}>
+              <SelectTrigger aria-labelledby="atividade-rotulo" className="mt-1 h-9 w-full border-via-border bg-via-input text-sm text-via-ink"><SelectValue /></SelectTrigger>
+              <SelectContent>{ATIVIDADES.map((a) => <SelectItem key={a} value={a}>{NOME_ATIVIDADE[a]}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="min-w-0 text-[11px] font-medium text-via-muted">
             <span id="regime-rotulo">Regime tributário</span>
             <Select value={empresa.regime} onValueChange={(v) => trocarRegime(v as Regime)}>
@@ -138,6 +145,13 @@ function Precificacao() {
                   {i.rotulo}
                 </label>
               ))}
+            </div>
+            <div className="mt-3 rounded-md border border-via-border bg-via-sub p-3">
+              <p className="text-xs text-via-ink">{empresa.atividade === "industria"
+                ? "Indústria: a sugestão exclui o IPI da compra no Lucro Presumido ou Real, simulando seu aproveitamento como crédito. No Simples e MEI, mantém o IPI no custo."
+                : "Revenda e serviço: a sugestão mantém o IPI da compra no custo. Operações especiais devem ser avaliadas pelo responsável tributário."}</p>
+              <p className="mt-1 text-xs text-via-muted">A atividade não garante direito a crédito. Confirme regime, produto e operação antes de excluir impostos. Alterar a atividade preserva suas escolhas atuais.</p>
+              <button type="button" className={`${BOTAO} mt-2`} onClick={() => definirEmpresa({ compoeCusto: sugestaoRegime(empresa.regime, empresa.atividade).compoeCusto })}>Aplicar sugestão de créditos</button>
             </div>
             <p className="mt-3 text-xs text-via-muted">Imposto da compra desmarcado é tratado como crédito recuperável e sai do custo. Os demais itens desmarcados ficam fora do custo e do preço.</p>
           </fieldset>
