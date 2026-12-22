@@ -53,7 +53,11 @@ export function CustoTab() {
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-via-muted hover:bg-via-sub hover:text-via-ink">
                           {exp ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </button>
-                        <input aria-label="Nome do produto" value={p.nome} placeholder="Nome do produto" onChange={(ev) => atualizarProduto(p.id, { nome: ev.target.value })} className={`${CAMPO} w-full min-w-0 text-left`} />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <input aria-label="Nome do produto" value={p.nome} placeholder="Nome do produto" onChange={(ev) => atualizarProduto(p.id, { nome: ev.target.value })} className={`${CAMPO} block w-full min-w-0 text-left`} />
+                          <input aria-label={`Estratégia de precificação de ${nome}`} value={p.estrategia} placeholder="Estratégia de precificação" maxLength={120}
+                            onChange={(ev) => atualizarProduto(p.id, { estrategia: ev.target.value })} className={`${CAMPO} block w-full min-w-0 text-left`} />
+                        </div>
                       </div>
                     </td>
                     <td><CampoNum rotulo={`Custo de aquisição de ${nome}`} valor={p.aquisicao} onChange={(v) => atualizarProduto(p.id, { aquisicao: v ?? 0 })} /></td>
