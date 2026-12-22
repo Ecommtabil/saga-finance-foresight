@@ -351,3 +351,16 @@
 .sn-chart { width: 100%; min-width: 0; height: 280px; }
 /* Linha expandida (dashboard do produto): ocupa a largura visível, não a da tabela. */
 .via-table td.via-expand { position: static; min-width: 0; max-width: none; padding: 0; text-align: left; white-space: normal; box-shadow: none; background: var(--via-paper); }
+
+/* Troca de tela: esmaecimento curto; sem movimento para quem pede menos animação. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

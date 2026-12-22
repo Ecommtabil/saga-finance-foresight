@@ -38,7 +38,7 @@
 
 ## Cálculo do Simples Nacional
 - Simples Nacional math lives only in the pure `src/lib/simples/calculo.ts` (tested, including the 2.825,71 reference case); screens, PDF and Excel read its `ResultadoEmpresa`. Tax tables are versioned by year (`tabelaParaAno` picks the latest version ≤ company year) and stay user-editable, so law changes never require code changes.
-- Next-month rate projection (`src/lib/simples/projecao.ts`, tested) only feeds the current-month preview into the shared engine (`rbt12ParaMes`/`calcularMesAnexo`), so projected and calculated rates never diverge; the preview is stored on the company record. The client A4 report (`relatorio-projecao.ts`) only reads `projetarAliquota`/`calcularEmpresa` results, never recalculates.
+- Next-month rate projection (`src/lib/simples/projecao.ts`, tested) only feeds the current-month preview into the shared engine, so projected and calculated rates never diverge; the preview is stored on the company record. The client A4 report (`relatorio-projecao.ts`) only reads engine results, never recalculates.
 - Companies, table versions and import history persist in a Zustand store under a `saga.*` key (rehydrated in the `/calculadoras` layout); imports always go through `montarPrevia` → `aplicarPrevia` and snapshot the previous data so the last import can be undone.
 
 ## Diagnostic scoring
@@ -50,11 +50,11 @@
 - Saga Mini data is in Lovable Cloud tables `mini_*` (per-user RLS) behind the `_authenticated` gate at `/saga-mini`; imports replace only the months present in the file.
 
 ## Importação por demonstração
-- Partial imports (DRE, Balanço, DFC, Premissas, Complementos) live in `src/lib/saga/importacao-parcial.ts`, keep the `DadosImportados` shape and mark presence in `partes` (absent = legacy full import) so existing screens keep working; reports check `partesDe` to show only imported parts.
+- Partial imports live in `src/lib/saga/importacao-parcial.ts`, keep the `DadosImportados` shape and mark presence in `partes` (absent = legacy full import); reports check `partesDe` to show only imported parts.
 - An imported DFC (`dados.dfc`, from the DFC sheet or OFX/Fluxo Reverso transactions grouped by year) takes precedence over the DRE+BP reconstruction in the laudo; the full template does not ship a DFC sheet so sample values never leak into analyses.
 
 ## Fluxo de caixa (DRE + Balanço)
-- Direct and indirect cash flow both derive from `fluxoCaixaBase` in `src/lib/saga/calculations.ts` (balance-sheet deltas, real capex from Complementos when present, residual ANC line), so both always equal Δcaixa of the Balanço; the screen shows a reconciliation row. Tested in `fluxo-caixa.test.ts`.
+- Direct and indirect cash flow both derive from `fluxoCaixaBase` in `src/lib/saga/calculations.ts`, so both always equal Δcaixa of the Balanço; the screen shows a reconciliation row. Tested in `fluxo-caixa.test.ts`.
 
 ## Laudo personalizável
 - The Laudo lives in its own menu `/laudo` (before Valuation); sections are user-selected checkboxes persisted under `saga.laudo.secoes`, with "Três demonstrações" always first. Section tables come from `src/lib/saga/laudo-secoes.ts`; the diagnosis summary comes from `montarDiagnostico` (`diagnostico-montar.ts`), shared with the Diagnóstico screen, and its weights persist under `saga.diagnostico.pesos` so laudo and screen show the same scores.
@@ -62,7 +62,7 @@
 ## DRE presentation
 - Use CDN asset pointers for shared logos and the compact symbol; convert the selected report logo to PNG data on dialog opening and pass it explicitly to PDF generation so preview/download share artwork. Keep only the padded favicon in public.
 - Keep the CPC 51 preview in a browser-safe presentation adapter, reusing imported results and analytical rows; aggregated financial data cannot establish investment/financing classifications, so missing categories and subtotals stay null rather than inventing compliance or changing the engine.
-- Laudo DRE selection is project-scoped and passed explicitly to preview/download; exported CPC 51 rows reuse the screen adapter, while the default gerencial export remains backward-compatible.
+- Laudo DRE selection is project-scoped and passed explicitly to preview/download; CPC 51 export reuses the screen adapter; gerencial export stays backward-compatible.
 
 ## Financial indicator presentation
 - Indicator charts consume existing engines in a browser-safe component: one metric at a time, explicit units, no diagnostic thresholds.
@@ -75,3 +75,6 @@
 
 ## Precificação Inteligente
 - Cost, price and product-DRE math lives only in the pure, tested `src/lib/precificacao/engine.ts`; UI, Excel, PDF read it.
+
+## Navegação
+- Menu destinations live once in the pure, tested `src/lib/saga/navegacao.ts`; sidebar, trail, search, bottom bar and hubs read it (most specific address is active). Recents use a `saga.*` key, favourites `sagapref.*`.

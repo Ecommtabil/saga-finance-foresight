@@ -21,6 +21,11 @@ import { ProjectActions } from "../components/saga/ProjectActions";
 import { EtapasIniciais } from "../components/saga/EtapasIniciais";
 import { CHAVE_SELECAO, SelecaoProjeto } from "../components/saga/SelecaoProjeto";
 import { Toaster } from "../components/ui/sonner";
+import { Trilha } from "../components/saga/Trilha";
+import { BotaoBusca, BuscaRapida } from "../components/saga/BuscaRapida";
+import { BarraInferior } from "../components/saga/BarraInferior";
+import { useNavegacao } from "../lib/saga/navegacao-store";
+import { destinoDaRota } from "../lib/saga/navegacao";
 
 initSentry();
 
@@ -139,6 +144,12 @@ function RootComponent() {
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
   const router = useRouter();
+  // Recentes e favoritas: lidos depois de montar e atualizados a cada tela aberta.
+  useEffect(() => { useNavegacao.getState().carregar(); }, []);
+  useEffect(() => {
+    const destino = destinoDaRota(pathname);
+    if (montado && destino && sessionStorage.getItem(CHAVE_SELECAO) === "1") useNavegacao.getState().visitar(destino.url);
+  }, [pathname, montado]);
   useEffect(() => {
     // Volta à página pedida depois do login com Google (ex.: Saga Mini).
     const { data } = supabase.auth.onAuthStateChange((evento) => {
@@ -168,18 +179,13 @@ function RootComponent() {
             <div className="flex min-w-0 flex-1 flex-col">
               <header className="flex min-h-12 flex-wrap items-center gap-2 border-b bg-card px-3 py-2">
                 <SidebarTrigger />
-                <span className="text-sm font-medium text-muted-foreground">
-                  {isSimpl
-                    ? "SAGA · Modelagem Financeira Básica (dados isolados)"
-                    : isOrcamento
-                      ? "SAGA · Orçamento (dados isolados)"
-                      : "SAGA · Análise e Avaliação de Empresas"}
-                </span>
-                <div className="ml-auto flex items-center gap-1">
+                <Trilha pathname={pathname} {...(isolado ? { nota: "dados isolados" } : {})} />
+                <div className="ml-auto flex items-center gap-2">
+                  <BotaoBusca />
                   <ProjectActions />
                 </div>
               </header>
-              <main className="min-w-0 flex-1 overflow-auto p-4 sm:p-6">
+              <main className="min-w-0 flex-1 overflow-auto p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6">
                 {(pathname === "/" || pathname === "/empresa" || pathname === "/upload" || pathname === "/indices") && (
                   <EtapasIniciais pathname={pathname} />
                 )}
@@ -187,6 +193,8 @@ function RootComponent() {
               </main>
             </div>
           </div>
+          <BarraInferior pathname={pathname} />
+          <BuscaRapida />
         </SidebarProvider>
         <Toaster richColors />
       </SagaProvider>

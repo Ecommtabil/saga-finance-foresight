@@ -10,6 +10,8 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
+    // Transição curta entre telas (o navegador ignora quando não há suporte).
+    defaultViewTransition: true,
   });
 
   return router;
